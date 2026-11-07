@@ -1,0 +1,11 @@
+# Reglas de visualización
+- Seleccionar gráfico por tarea: distribución (histograma/box/violin), relación (dispersión), evolución (línea), comparación (barras/puntos), composición (barras apiladas adecuadas para proporciones, pero con limitaciones para comparar categorías), geografía (mapa con normalización y escala), matrices (heatmap).
+- Indicar título informativo, ejes, unidades, filtros, fecha y fuente cuando corresponda.
+- Evitar ejes truncados engañosos, 3D ornamental, codificaciones redundantes y exceso de categorías.
+- Usar escalas y agregaciones comparables entre grupos; mostrar tamaño muestral cuando aporte contexto.
+- Emplear paletas accesibles, contrastes adecuados y alternativas textuales para información codificada por color.
+- Diferenciar tasas de recuentos; advertir cuando el denominador de exposición no esté disponible.
+- Para datos temporales, revisar periodicidad, huecos y estacionalidad.
+- Para grandes volúmenes, justificar muestreo/agregación y evitar ocultar outliers importantes.
+- Preferencia por Plotly para interactividad; evitar que la interacción oculte información imprescindible para el informe.
+- Antes de concluir, verificar que el gráfico refleja los mismos filtros y transformaciones que las cifras reportadas.

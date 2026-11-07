@@ -1,0 +1,13 @@
+# Datos locales y confidenciales (ajustar a la práctica)
+data/*
+!data/.gitkeep
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.env
+.venv/
+.DS_Store
+# Volcados locales y entregas personales
+proyecto_completo.txt
+reports/*.zip
+reports/transcripcion_chat.*
