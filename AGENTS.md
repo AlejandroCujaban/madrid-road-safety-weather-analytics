@@ -9,6 +9,7 @@ Dar soporte a estudiantes de un máster de Ciencia de Datos a realizar análisis
 3. `protocols/data_quality.md`, `protocols/visual_eda.md`, `protocols/visualization_rules.md`, `protocols/validation.md` y, para desarrollo, `protocols/python_development.md`.
 4. `protocols/assistant.md` y `protocols/copilot.md`.
 5. Registros de `findings/`.
+6. `docs/roadmap.md` para conocer las etapas propuestas y su estado; verificarlo frente al código y los registros antes de trabajar.
 
 Si algún archivo está incompleto, **no inventes sus valores**: señala lo que falta y sigue solo con lo verificable.
 
