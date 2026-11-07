@@ -1,0 +1,17 @@
+{
+  "fuente": "https://datos.madrid.es/dataset/900012-0-limites-administrativos-mapas",
+  "distritos": {
+    "1": "Centro", "2": "Arganzuela", "3": "Retiro", "4": "Salamanca",
+    "5": "Chamartín", "6": "Tetuán", "7": "Chamberí", "8": "Fuencarral-El Pardo",
+    "9": "Moncloa-Aravaca", "10": "Latina", "11": "Carabanchel", "12": "Usera",
+    "13": "Puente de Vallecas", "14": "Moratalaz", "15": "Ciudad Lineal",
+    "16": "Hortaleza", "17": "Villaverde", "18": "Villa de Vallecas",
+    "19": "Vicálvaro", "20": "San Blas-Canillejas", "21": "Barajas"
+  },
+  "estaciones": {
+    "4": 9, "8": 4, "16": 15, "18": 11, "24": 9, "35": 1, "36": 14,
+    "38": 7, "39": 8, "54": 18, "56": 11, "58": 8, "59": 21,
+    "102": 14, "103": 17, "104": 13, "106": 9, "107": 16, "108": 8,
+    "109": 7, "110": 1, "111": 5, "112": 13, "113": 13, "114": 2, "115": 2
+  }
+}
