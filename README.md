@@ -23,7 +23,7 @@ La salida debe ser nueva. Si `SPARK_HOME` apunta a otra versión de Spark, en Li
 | `src/validate_weather_pipeline.py` | Comprueba unicidad y cobertura del resultado. |
 | `config/districts.json` | Nombres y códigos de distrito y asignación de cada estación. |
 
-Entradas: `data/accidentes/accidentes-*.csv`, `data/meteorologia/originales/*.csv` y `data/estaciones/estaciones-metereologicas.csv`. La asignación de estaciones proviene de sus coordenadas y los límites municipales; al incorporar una nueva estación hay que revisarla y actualizar el JSON. Los datos locales se excluyen de Git: deben proporcionarse al descargar el proyecto. Hay cuatro meses meteorológicos ausentes y no todos los distritos tienen estaciones. Una medición de distrito es un promedio de estaciones disponibles, no necesariamente del lugar del accidente. Verificar el tratamiento de cambios de hora antes de usar el resultado para decisiones operativas. El dataset contiene solo accidentes, por lo que no basta para entrenar una predicción de ocurrencia sin añadir periodos sin accidentes.
+Entradas: `data/accidentes/accidentes-*.csv`, `data/meteorologia/*.csv` y `data/estaciones/estaciones-metereologicas.csv`. Las fuentes originales se comparten en el repositorio; `data/processed/` se excluye y se genera localmente. Antes de redistribuir o reutilizar los originales, verificar sus condiciones de licencia y privacidad. La asignación de estaciones proviene de sus coordenadas y los límites municipales; al incorporar una nueva estación hay que revisarla y actualizar el JSON. Hay cuatro meses meteorológicos ausentes y no todos los distritos tienen estaciones. Una medición de distrito es un promedio de estaciones disponibles, no necesariamente del lugar del accidente. Verificar el tratamiento de cambios de hora antes de usar el resultado para decisiones operativas. El dataset contiene solo accidentes, por lo que no basta para entrenar una predicción de ocurrencia sin añadir periodos sin accidentes.
 
 Los scripts anteriores se conservan en `src/legacy/` como referencia: su gráfico cuenta filas replicadas como accidentes y no debe usarse para sacar conclusiones.
 
@@ -51,4 +51,4 @@ Kit docente reutilizable para un máster de Ciencia de Datos. El alumno introduc
 - `data/`, `notebooks/`, `src/`, `reports/`: artefactos del estudiante.
 
 ## Importante
-Este kit no contiene datos ni resultados. Las plantillas `[PENDIENTE]` **no son evidencia**. Revisar privacidad, licencias y condiciones de la herramienta elegida antes de subir datasets.
+Las plantillas `[PENDIENTE]` **no son evidencia**. Revisar privacidad, licencias y condiciones de la herramienta elegida antes de compartir o reutilizar datasets.

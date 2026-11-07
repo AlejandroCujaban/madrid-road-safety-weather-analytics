@@ -11,6 +11,7 @@
 | DEC-008 | 2026-11-07 | Usar inglés para nombres técnicos y español para la documentación y salidas dirigidas a personas. | Traducir íntegramente el proyecto o mantener todo en español. | El estudiante pidió arquitectura y código en inglés y lo esencial para trabajar en español. | AGENTS.md, sección Idioma del proyecto. |
 | DEC-009 | 2026-11-07 | Traducir al inglés los mensajes de los seis commits existentes. | Conservar los mensajes en español y aplicar inglés solo a commits futuros. | El estudiante solicitó traducir los commits. | Historial Git local; los árboles del proyecto se comprobaron idénticos antes y después. |
 | DEC-010 | 2026-11-07 | Incorporar los requisitos académicos y la guía de desarrollo al contexto compartido. | Tratar los ejemplos de tecnologías y datos como requisitos individuales obligatorios o fuentes ya elegidas. | El estudiante proporcionó los requisitos para que los agentes trabajen conforme a ellos. | context/academic_requirements.md; protocols/python_development.md; AGENTS.md. |
+| DEC-011 | 2026-11-07 | Compartir las fuentes originales de `data/` y excluir `data/processed/`. | Mantener todas las fuentes locales o subir también los derivados. | El estudiante solicitó que otras personas puedan obtener las fuentes y regenerar los datos procesados. | `.gitignore`; `README.md`; condiciones de licencia pendientes de verificar. |
 
 Registrar también las propuestas del copiloto rechazadas y el motivo: favorece la evaluación de pensamiento crítico.
 

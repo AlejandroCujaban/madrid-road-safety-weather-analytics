@@ -1,6 +1,5 @@
 # Datos locales y confidenciales (ajustar a la práctica)
-data/*
-!data/.gitkeep
+data/processed/
 .ipynb_checkpoints/
 __pycache__/
 *.pyc

@@ -1,0 +1,2 @@
+# Preserve source CSV bytes and original line endings.
+data/**/*.csv -text
