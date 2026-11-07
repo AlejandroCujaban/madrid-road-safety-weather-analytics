@@ -1,0 +1,14 @@
+# Registro de decisiones analíticas
+| ID | Fecha | Decisión (aceptar/rechazar/modificar) | Alternativas | Justificación del estudiante | Evidencia asociada |
+|---|---|---|---|---|---|
+| DEC-001 | 2026-11-05 | Posponer la ejecución del análisis exploratorio. | Ejecutar un análisis inicial ahora. | El estudiante pidió revisar el contexto y resumir posibilidades sin ejecutar análisis todavía. | Instrucción del estudiante en el chat. |
+| DEC-002 | 2026-11-05 | Perfilar el archivo integrado disponible por fila y conservar los valores originales. | Contar filas idénticas como accidentes duplicados o eliminar extremos automáticamente. | El estudiante solicitó el perfil inicial; falta el identificador y los valores atípicos requieren revisión. | INS-001; reports/eda/perfil_inicial.json. |
+| DEC-003 | 2026-11-05 | Mostrar distribuciones completas junto a vistas de detalle y separar precipitación positiva. | Recortar o descartar extremos del análisis. | Facilitar la lectura sin ocultar extremos ni confundir ceros con ausencias; solicitado el análisis de distribuciones. | INS-002; reports/eda/distribuciones_numericas.json. |
+| DEC-004 | 2026-11-05 | Usar correlaciones por pares completos, mapas de densidad y proporciones por estado; contrastar sensibilidad de pares seleccionados a extremos. | Dispersión masiva sin agregación o correlaciones sin tamaños de muestra. | El estudiante pidió estudiar relaciones y justificar las visualizaciones; hay sobreposición y ausencia desigual. | INS-003; reports/eda/relaciones_iniciales.json. |
+| DEC-005 | 2026-11-05 | Elaborar el informe final siguiendo la plantilla y distinguiendo solicitudes de propuestas. | Presentar propuestas no ejecutadas como resultados. | El estudiante solicitó evidencia verificable y atribución explícita de exploraciones. | reports/informe_final_eda.md; INS-001 a INS-003. |
+| DEC-006 | 2026-11-07 | Mantener la bitácora tras cada avance o prueba relevante y compartir esta regla con los asistentes del proyecto. | Depender de instrucciones recordadas solo en el chat. | El estudiante pidió que cualquier persona e IA que trabaje con el proyecto siga los mismos lineamientos. | AGENTS.md, sección Registro; instrucciones de Claude, Gemini y Copilot. |
+| DEC-007 | 2026-11-07 | Organizar el estado existente en commits locales por etapas funcionales. | Un único commit inicial. | El estudiante pidió mostrar avances mediante varios commits; la agrupación reconstruye etapas y no acredita fechas históricas. | Historial Git local y `.gitignore`. |
+
+Registrar también las propuestas del copiloto rechazadas y el motivo: favorece la evaluación de pensamiento crítico.
+
+Nota de atribución: las elecciones técnicas y justificaciones de DEC-003 a DEC-005 fueron realizadas por la IA en respuesta a solicitudes generales del estudiante; no consta aprobación explícita de cada método por el estudiante.
