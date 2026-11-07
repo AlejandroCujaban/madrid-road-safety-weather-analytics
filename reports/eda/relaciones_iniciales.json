@@ -1,0 +1,112 @@
+{
+  "fuente": "data/processed/accidentes_meteorologia_ordenado.csv",
+  "sha256": "711ed9d9c845a056561dff678794a7b99a3f69fedb7f604714a44dcecb53548a",
+  "filas": 151716,
+  "pares": {
+    "velocidad_viento / temperatura": {
+      "n": 53963,
+      "pearson": 0.08214684320536139
+    },
+    "velocidad_viento / humedad_relativa": {
+      "n": 53913,
+      "pearson": 0.07713913274948
+    },
+    "velocidad_viento / presion_barometrica": {
+      "n": 40546,
+      "pearson": -0.7938972707085709,
+      "n_detalle": 39469,
+      "pearson_detalle": -0.26210196895698595
+    },
+    "velocidad_viento / radiacion_solar": {
+      "n": 35563,
+      "pearson": 0.08436662933963751
+    },
+    "velocidad_viento / precipitacion": {
+      "n": 44714,
+      "pearson": 0.01007960202907346
+    },
+    "temperatura / humedad_relativa": {
+      "n": 99803,
+      "pearson": -0.7483303507062592,
+      "n_detalle": 96264,
+      "pearson_detalle": -0.7472876411477459
+    },
+    "temperatura / presion_barometrica": {
+      "n": 40615,
+      "pearson": -0.057900394760818936
+    },
+    "temperatura / radiacion_solar": {
+      "n": 35527,
+      "pearson": 0.5441503298092829,
+      "n_detalle": 34469,
+      "pearson_detalle": 0.530339996260011
+    },
+    "temperatura / precipitacion": {
+      "n": 45614,
+      "pearson": -0.06801319785206963
+    },
+    "humedad_relativa / presion_barometrica": {
+      "n": 40580,
+      "pearson": -0.15822000124448946
+    },
+    "humedad_relativa / radiacion_solar": {
+      "n": 35491,
+      "pearson": -0.5679529435446815
+    },
+    "humedad_relativa / precipitacion": {
+      "n": 45581,
+      "pearson": 0.18403360595681278,
+      "n_detalle": 44348,
+      "pearson_detalle": 0.25331617431775777
+    },
+    "presion_barometrica / radiacion_solar": {
+      "n": 31285,
+      "pearson": 0.013809191821881962
+    },
+    "presion_barometrica / precipitacion": {
+      "n": 40575,
+      "pearson": -0.05884646336186601
+    },
+    "radiacion_solar / precipitacion": {
+      "n": 35531,
+      "pearson": -0.09870716586484551
+    }
+  },
+  "estado_precipitacion": {
+    "Despejado": {
+      "n": 33575,
+      "positiva": 349,
+      "porcentaje_positiva": 1.039463886820551
+    },
+    "Lluvia débil": {
+      "n": 3005,
+      "positiva": 1602,
+      "porcentaje_positiva": 53.311148086522465
+    },
+    "Nublado": {
+      "n": 2729,
+      "positiva": 308,
+      "porcentaje_positiva": 11.286185415903262
+    },
+    "LLuvia intensa": {
+      "n": 703,
+      "positiva": 532,
+      "porcentaje_positiva": 75.67567567567568
+    },
+    "Se desconoce": {
+      "n": 468,
+      "positiva": 33,
+      "porcentaje_positiva": 7.051282051282051
+    },
+    "Nevando": {
+      "n": 52,
+      "positiva": 32,
+      "porcentaje_positiva": 61.53846153846154
+    },
+    "Granizando": {
+      "n": 9,
+      "positiva": 3,
+      "porcentaje_positiva": 33.33333333333333
+    }
+  }
+}
