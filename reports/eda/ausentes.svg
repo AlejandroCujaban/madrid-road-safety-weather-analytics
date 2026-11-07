@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="850" height="440" viewBox="0 0 850 440">
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="25" font-family="sans-serif" font-size="18">Valores ausentes por variable (% de filas)</text>
+<text x="20" y="63" font-family="sans-serif" font-size="12">fecha_accidente</text>
+<rect x="220" y="50" width="0.0" height="17" fill="#387a9d"/>
+<text x="225.0" y="63" font-family="sans-serif" font-size="12">0.00%</text>
+<text x="20" y="93" font-family="sans-serif" font-size="12">hora</text>
+<rect x="220" y="80" width="0.0" height="17" fill="#387a9d"/>
+<text x="225.0" y="93" font-family="sans-serif" font-size="12">0.00%</text>
+<text x="20" y="123" font-family="sans-serif" font-size="12">cod_distrito</text>
+<rect x="220" y="110" width="0.0" height="17" fill="#387a9d"/>
+<text x="225.0" y="123" font-family="sans-serif" font-size="12">0.00%</text>
+<text x="20" y="153" font-family="sans-serif" font-size="12">distrito</text>
+<rect x="220" y="140" width="0.0" height="17" fill="#387a9d"/>
+<text x="225.0" y="153" font-family="sans-serif" font-size="12">0.00%</text>
+<text x="20" y="183" font-family="sans-serif" font-size="12">estado_meteorológico</text>
+<rect x="220" y="170" width="58.449999999999996" height="17" fill="#387a9d"/>
+<text x="283.45" y="183" font-family="sans-serif" font-size="12">11.69%</text>
+<text x="20" y="213" font-family="sans-serif" font-size="12">velocidad_viento</text>
+<rect x="220" y="200" width="321.45000000000005" height="17" fill="#387a9d"/>
+<text x="546.45" y="213" font-family="sans-serif" font-size="12">64.29%</text>
+<text x="20" y="243" font-family="sans-serif" font-size="12">direccion_viento</text>
+<rect x="220" y="230" width="321.65" height="17" fill="#387a9d"/>
+<text x="546.65" y="243" font-family="sans-serif" font-size="12">64.33%</text>
+<text x="20" y="273" font-family="sans-serif" font-size="12">temperatura</text>
+<rect x="220" y="260" width="170.65" height="17" fill="#387a9d"/>
+<text x="395.65" y="273" font-family="sans-serif" font-size="12">34.13%</text>
+<text x="20" y="303" font-family="sans-serif" font-size="12">humedad_relativa</text>
+<rect x="220" y="290" width="160.04999999999998" height="17" fill="#387a9d"/>
+<text x="385.04999999999995" y="303" font-family="sans-serif" font-size="12">32.01%</text>
+<text x="20" y="333" font-family="sans-serif" font-size="12">presion_barometrica</text>
+<rect x="220" y="320" width="365.7" height="17" fill="#387a9d"/>
+<text x="590.7" y="333" font-family="sans-serif" font-size="12">73.14%</text>
+<text x="20" y="363" font-family="sans-serif" font-size="12">radiacion_solar</text>
+<rect x="220" y="350" width="382.5" height="17" fill="#387a9d"/>
+<text x="607.5" y="363" font-family="sans-serif" font-size="12">76.50%</text>
+<text x="20" y="393" font-family="sans-serif" font-size="12">precipitacion</text>
+<rect x="220" y="380" width="349.25" height="17" fill="#387a9d"/>
+<text x="574.25" y="393" font-family="sans-serif" font-size="12">69.85%</text>
+</svg>
