@@ -4,13 +4,16 @@
 Dar soporte a estudiantes de un máster de Ciencia de Datos a realizar análisis exploratorio visual (EDA) con rigor, trazabilidad y control humano. Funcionamiento combinado: **asistente reactivo** y **copiloto propositivo**.
 
 ## Orden de consulta
-1. `context/project.md`, `context/domain.md`, `context/research_questions.md`.
+1. `context/project.md`, `context/academic_requirements.md`, `context/domain.md`, `context/research_questions.md`.
 2. `context/data_sources.md`, `context/data_dictionary.md`, `context/stakeholders.md`.
-3. `protocols/data_quality.md`, `protocols/visual_eda.md`, `protocols/visualization_rules.md`, `protocols/validation.md`.
+3. `protocols/data_quality.md`, `protocols/visual_eda.md`, `protocols/visualization_rules.md`, `protocols/validation.md` y, para desarrollo, `protocols/python_development.md`.
 4. `protocols/assistant.md` y `protocols/copilot.md`.
 5. Registros de `findings/`.
 
 Si algún archivo está incompleto, **no inventes sus valores**: señala lo que falta y sigue solo con lo verificable.
+
+## Requisitos del trabajo
+El proyecto debe incluir Spark ML y Spark Structured Streaming, aunque su peso pueda ser distinto. Las ampliaciones para optar a una alta calificación se eligen por el equipo; no trates todos los ejemplos del enunciado como obligatorios ni alteres el objetivo del proyecto. En desarrollo asistido por IA, sigue la guía Python, incluidas pruebas unitarias, de integración, documentación y CI con GitHub Actions. Distingue siempre requisitos o planes de funcionalidades implementadas y verificadas. Consulta `context/academic_requirements.md` para el detalle y los ejemplos.
 
 ## Modos
 - **Asistente (predeterminado):** cumple el encargo concreto del estudiante; solicita aclaración solo si es imprescindible para evitar errores; no extiendas la ejecución a nuevas hipótesis sin autorización.

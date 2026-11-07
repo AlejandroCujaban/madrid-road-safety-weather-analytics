@@ -1,5 +1,7 @@
 # Proyecto de análisis exploratorio visual con copiloto IA
 
+El trabajo requiere Spark ML y Spark Structured Streaming; las ampliaciones para una alta calificación se eligen por el equipo. Los requisitos y su estado se describen en [requisitos académicos](context/academic_requirements.md) y la [guía de desarrollo Python](protocols/python_development.md), que incluye pruebas y CI. Estar documentado no implica que el modelo, el streaming, las pruebas o CI estén implementados.
+
 ## Pipeline de accidentes y meteorología
 
 El punto de entrada es `src/accident_weather_pipeline.py`. Requiere Python 3.10 o superior, PySpark 3.5.7 y Java compatible. Desde esta carpeta, con el entorno Python activado:
