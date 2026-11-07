@@ -1,4 +1,4 @@
-"""Perfil reproducible del CSV integrado; no modifica los datos originales."""
+"""Reproducible profile of the integrated CSV; original data is not modified."""
 import csv
 import datetime as dt
 import json

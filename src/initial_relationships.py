@@ -1,4 +1,4 @@
-"""Relaciones descriptivas por fila del dataset integrado; sin modificar los datos."""
+"""Descriptive row-level relationships in the integrated dataset; data is unchanged."""
 from pathlib import Path
 import hashlib
 import json

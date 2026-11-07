@@ -1,4 +1,4 @@
-"""Consolidación de los registros originales en un accidente por expediente."""
+"""Consolidate original records into one accident per case identifier."""
 from pyspark.sql import DataFrame, functions as F
 
 ACCIDENT_FIELDS = [
@@ -7,8 +7,8 @@ ACCIDENT_FIELDS = [
 ]
 
 
-def consolidar_accidentes(raw: DataFrame) -> tuple[DataFrame, DataFrame]:
-    """Un expediente por fila; los atributos contradictorios quedan nulos."""
+def consolidate_accidents(raw: DataFrame) -> tuple[DataFrame, DataFrame]:
+    """Return one row per case; conflicting attributes are set to null."""
     raw = raw.select(*[F.col(c).alias(c.lstrip("\ufeff")) for c in raw.columns])
     raw = raw.withColumn("num_expediente", F.trim("num_expediente"))
     invalidos = raw.filter(F.col("num_expediente").isNull() | (F.col("num_expediente") == ""))
@@ -26,7 +26,7 @@ def consolidar_accidentes(raw: DataFrame) -> tuple[DataFrame, DataFrame]:
                    .withColumn(field, F.when(F.size(values) == 1, F.element_at(values, 1)))
                    .drop(f"_valores_{field}"))
     grouped = grouped.withColumn("fecha_accidente", F.to_date("fecha", "dd/MM/yyyy"))
-    # Las horas de los CSV tienen hora sin cero inicial; se acepta H:mm:ss.
+    # CSV hours may omit the leading zero; accept H:mm:ss.
     grouped = grouped.withColumn("hora_del_dia", F.regexp_extract("hora", r"^(\d{1,2}):", 1).cast("int"))
     grouped = grouped.withColumn("minuto_del_dia", F.regexp_extract("hora", r"^\d{1,2}:(\d{2}):", 1).cast("int"))
     grouped = grouped.withColumn("segundo_del_dia", F.regexp_extract("hora", r"^\d{1,2}:\d{2}:(\d{2})$", 1).cast("int"))

@@ -8,6 +8,8 @@
 | DEC-005 | 2026-11-05 | Elaborar el informe final siguiendo la plantilla y distinguiendo solicitudes de propuestas. | Presentar propuestas no ejecutadas como resultados. | El estudiante solicitó evidencia verificable y atribución explícita de exploraciones. | reports/informe_final_eda.md; INS-001 a INS-003. |
 | DEC-006 | 2026-11-07 | Mantener la bitácora tras cada avance o prueba relevante y compartir esta regla con los asistentes del proyecto. | Depender de instrucciones recordadas solo en el chat. | El estudiante pidió que cualquier persona e IA que trabaje con el proyecto siga los mismos lineamientos. | AGENTS.md, sección Registro; instrucciones de Claude, Gemini y Copilot. |
 | DEC-007 | 2026-11-07 | Organizar el estado existente en commits locales por etapas funcionales. | Un único commit inicial. | El estudiante pidió mostrar avances mediante varios commits; la agrupación reconstruye etapas y no acredita fechas históricas. | Historial Git local y `.gitignore`. |
+| DEC-008 | 2026-11-07 | Usar inglés para nombres técnicos y español para la documentación y salidas dirigidas a personas. | Traducir íntegramente el proyecto o mantener todo en español. | El estudiante pidió arquitectura y código en inglés y lo esencial para trabajar en español. | AGENTS.md, sección Idioma del proyecto. |
+| DEC-009 | 2026-11-07 | Traducir al inglés los mensajes de los seis commits existentes. | Conservar los mensajes en español y aplicar inglés solo a commits futuros. | El estudiante solicitó traducir los commits. | Historial Git local; los árboles del proyecto se comprobaron idénticos antes y después. |
 
 Registrar también las propuestas del copiloto rechazadas y el motivo: favorece la evaluación de pensamiento crítico.
 

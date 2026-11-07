@@ -1,4 +1,4 @@
-"""Distribuciones del dataset integrado, sin alterar las observaciones originales."""
+"""Distributions of the integrated dataset without altering original observations."""
 from pathlib import Path
 import hashlib
 import json

@@ -7,11 +7,11 @@ import csv
 from pathlib import Path
 
 from pyspark.sql import SparkSession, functions as F
-from accidentes import consolidar_accidentes
-from meteorologia import transformar_meteorologia
-from estaciones import preparar_estaciones
-from dataset import preparar_salida, unir
-from lectura import leer_csv
+from accidents import consolidate_accidents
+from weather import transform_weather
+from stations import prepare_stations
+from dataset import prepare_output, join_weather
+from reading import read_csv
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data")
-    parser.add_argument("--config", type=Path, default=ROOT / "config" / "distritos.json")
+    parser.add_argument("--config", type=Path, default=ROOT / "config" / "districts.json")
     parser.add_argument("--output", type=Path, default=ROOT / "data" / "processed" / "accidentes_meteorologia_ordenado.csv")
     args = parser.parse_args()
     if args.output.exists():
@@ -32,7 +32,7 @@ def main() -> None:
     spark.sparkContext.setLogLevel("ERROR")
     try:
         print("1. Leyendo y consolidando accidentes por expediente...", flush=True)
-        accidents, invalid = consolidar_accidentes(leer_csv(spark, str(args.data_dir / "accidentes" / "accidentes-*.csv")))
+        accidents, invalid = consolidate_accidents(read_csv(spark, str(args.data_dir / "accidentes" / "accidentes-*.csv")))
         invalid_count = invalid.count()
         print(f"   Filas sin expediente: {invalid_count}", flush=True)
         if invalid_count:
@@ -41,12 +41,12 @@ def main() -> None:
         conflictos = accidents.agg(*[F.sum(F.col(c).cast("int")).alias(c) for c in conflict_columns]).first()
         print("   Conflictos por campo: " + ", ".join(f"{c}={conflictos[c] or 0}" for c in conflict_columns), flush=True)
         print("2. Preparando estaciones y observaciones meteorológicas horarias...", flush=True)
-        stations = preparar_estaciones(spark, str(args.data_dir / "estaciones" /"estaciones-metereologicas.csv"), args.config)
-        _, station_hour, district = transformar_meteorologia(leer_csv(spark, str(args.data_dir / "meteorologia" / "*.csv")), stations)
+        stations = prepare_stations(spark, str(args.data_dir / "estaciones" /"estaciones-metereologicas.csv"), args.config)
+        _, station_hour, district = transform_weather(read_csv(spark, str(args.data_dir / "meteorologia" / "*.csv")), stations)
         print("3. Comprobando conflictos meteorológicos...", flush=True)
         print(f"   Estación/hora/magnitud con valores contradictorios: {station_hour.filter('conflicto').count()}", flush=True)
         print("4. Uniendo por distrito y hora; los accidentes sin mediciones se conservan...", flush=True)
-        final = preparar_salida(unir(accidents, district))
+        final = prepare_output(join_weather(accidents, district))
         print("5. Escribiendo el CSV final. Esta operación puede tardar varios minutos...", flush=True)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         total = con_clima = 0

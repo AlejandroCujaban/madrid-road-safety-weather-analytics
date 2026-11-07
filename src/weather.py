@@ -1,4 +1,4 @@
-"""Transformación de las mediciones por estación y agregación por distrito y hora."""
+"""Transform station measurements and aggregate by district and hour."""
 from pyspark.sql import DataFrame, functions as F
 
 MAGNITUDES = {
@@ -6,8 +6,8 @@ MAGNITUDES = {
     86: "humedad_relativa", 87: "presion_barometrica", 88: "radiacion_solar",
     89: "precipitacion",
 }
-def transformar_meteorologia(raw: DataFrame, stations: DataFrame) -> tuple[DataFrame, DataFrame, DataFrame]:
-    """De columnas H01-H24 a observaciones; H24 es medianoche del día siguiente."""
+def transform_weather(raw: DataFrame, stations: DataFrame) -> tuple[DataFrame, DataFrame, DataFrame]:
+    """Expand H01-H24 into observations; H24 is midnight on the next day."""
     raw = raw.select(*[F.col(c).alias(c.lstrip("\ufeff")) for c in raw.columns])
     raw = raw.withColumn("archivo_meteorologia", F.input_file_name())
     hourly = F.array(*[F.struct(F.lit(h).alias("hora"), F.col(f"H{h:02d}").alias("valor"),
@@ -22,12 +22,12 @@ def transformar_meteorologia(raw: DataFrame, stations: DataFrame) -> tuple[DataF
     observations = (observations.withColumn("instante", F.to_timestamp(F.col("fecha")) + F.expr("INTERVAL 1 HOUR") * F.col("hora"))
                     .join(F.broadcast(stations), "estacion", "left"))
     valid = observations.filter((F.col("validacion") == "V") & F.col("valor").isNotNull() & F.col("instante").isNotNull())
-    # Duplicados idénticos no pesan más; valores incompatibles se excluyen.
+    # Identical duplicates have no extra weight; conflicting values are excluded.
     station_hour = (valid.groupBy("estacion", "distrito_estacion", "instante", "magnitud")
                     .agg(F.countDistinct("valor").alias("valores_distintos"), F.min("valor").alias("valor"))
                     .withColumn("conflicto", F.col("valores_distintos") > 1))
     usable = station_hour.filter(~F.col("conflicto") & F.col("distrito_estacion").isNotNull())
-    # Dirección es circular: promedio vectorial, no media aritmética.
+    # Direction is circular: use a vector mean, not an arithmetic mean.
     district = (usable.groupBy("distrito_estacion", "instante", "magnitud")
                 .agg(F.avg("valor").alias("media"), F.avg(F.sin(F.radians("valor"))).alias("seno"),
                      F.avg(F.cos(F.radians("valor"))).alias("coseno"), F.count("*").alias("estaciones"))

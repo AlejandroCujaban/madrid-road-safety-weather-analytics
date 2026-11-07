@@ -1,16 +1,16 @@
-"""Asocia estaciones con distritos usando la configuración del proyecto.
+"""Associate stations with districts using the project configuration.
 
-La asignación procede del cruce previo de coordenadas con los límites oficiales.
-Una estación nueva necesita revisión cartográfica antes de añadirse al JSON.
+Assignments come from an earlier spatial join with official boundaries.
+New stations require a geographic review before being added to the JSON.
 """
 import json
 from pathlib import Path
 
 from pyspark.sql import DataFrame, SparkSession, functions as F
-from lectura import leer_csv
+from reading import read_csv
 
 
-def preparar_estaciones(spark: SparkSession, path: str, config_path: Path) -> DataFrame:
+def prepare_stations(spark: SparkSession, path: str, config_path: Path) -> DataFrame:
     with config_path.open(encoding="utf-8") as config_file:
         config = json.load(config_file)
     distritos = config["distritos"]
@@ -19,7 +19,7 @@ def preparar_estaciones(spark: SparkSession, path: str, config_path: Path) -> Da
         raise ValueError("La configuración contiene distritos de estación desconocidos")
     filas = [(int(estacion), int(distrito)) for estacion, distrito in asignaciones.items()]
     mapa = spark.createDataFrame(filas, "estacion int, distrito_estacion int")
-    estaciones = leer_csv(spark, path).select(
+    estaciones = read_csv(spark, path).select(
         F.col("CÓDIGO_CORTO").cast("int").alias("estacion"),
         F.col("ESTACION").alias("nombre_estacion"),
     )

@@ -1,7 +1,7 @@
-"""Lectura común de los CSV originales del Ayuntamiento."""
+"""Shared reader for the original municipal CSV files."""
 from pyspark.sql import SparkSession, DataFrame
 
 
-def leer_csv(spark: SparkSession, path: str) -> DataFrame:
+def read_csv(spark: SparkSession, path: str) -> DataFrame:
     return (spark.read.option("header", True).option("sep", ";")
             .option("encoding", "UTF-8").csv(path))

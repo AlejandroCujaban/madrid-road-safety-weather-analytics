@@ -1,15 +1,15 @@
-"""Unión de accidentes con meteorología disponible para su distrito y hora."""
+"""Join accidents to weather available for their district and hour."""
 from pyspark.sql import DataFrame, functions as F
 
 
-def unir(accidents: DataFrame, weather: DataFrame) -> DataFrame:
+def join_weather(accidents: DataFrame, weather: DataFrame) -> DataFrame:
     result = accidents.join(weather, (accidents.cod_distrito.cast("int") == weather.distrito_estacion) &
                             (accidents.hora_referencia == weather.instante), "left")
     return result.withColumn("meteorologia_disponible", F.col("instante").isNotNull()).drop("distrito_estacion", "instante")
 
 
-def preparar_salida(df: DataFrame) -> DataFrame:
-    """Selecciona fecha, hora, distrito, estado registrado y variables climáticas."""
+def prepare_output(df: DataFrame) -> DataFrame:
+    """Select date, time, district, recorded conditions and weather variables."""
     mediciones = [
         "velocidad_viento", "direccion_viento", "temperatura", "humedad_relativa",
         "presion_barometrica", "radiacion_solar", "precipitacion",

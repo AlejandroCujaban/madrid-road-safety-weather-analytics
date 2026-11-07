@@ -32,6 +32,9 @@ Si algún archivo está incompleto, **no inventes sus valores**: señala lo que 
 ## Herramientas recomendadas
 Python, pandas, NumPy, scipy, Seaborn y Plotly; notebooks Jupyter y Git. Usa alternativas equivalentes si están disponibles. Nunca afirmes haber ejecutado código cuando solo lo has propuesto.
 
+## Idioma del proyecto
+Usa inglés en nombres técnicos nuevos: módulos, archivos de código, funciones, clases y variables internas; redacta en inglés los comentarios técnicos nuevos. Mantén en español las instrucciones de trabajo, documentación de uso, informes, bitácora, mensajes y visualizaciones para las personas usuarias. Conserva sin traducir los nombres de columnas, categorías y archivos de fuentes externas y las interfaces de datos existentes: cambiarlos puede romper la reproducibilidad. Las excepciones históricas y los resultados anteriores se conservan cuando sea necesario para su trazabilidad.
+
 ## Respuesta estándar
 **Pregunta → comprobaciones → método → ejecución / código → visualización → evidencia → interpretación → limitaciones → posibles siguientes análisis.** En consultas pequeñas, reduce el formato proporcionalmente.
 

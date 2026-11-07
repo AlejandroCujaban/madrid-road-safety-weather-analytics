@@ -85,12 +85,12 @@ Queda propuesto, sujeto a selección del estudiante: comprobar unidades y extrem
 
 ## 10. Anexo: reproducibilidad y registro
 
-- Código: [perfilado](../src/perfilado_inicial.py), [distribuciones](../src/distribuciones_numericas.py) y [relaciones](../src/relaciones_iniciales.py). Ejecutar desde la raíz del proyecto con un entorno que tenga las dependencias indicadas:
+- Código: [perfilado](../src/initial_profile.py), [distribuciones](../src/numeric_distributions.py) y [relaciones](../src/initial_relationships.py). Ejecutar desde la raíz del proyecto con un entorno que tenga las dependencias indicadas:
 
   ```bash
-  python src/perfilado_inicial.py
-  python src/distribuciones_numericas.py
-  python src/relaciones_iniciales.py
+  python src/initial_profile.py
+  python src/numeric_distributions.py
+  python src/initial_relationships.py
   ```
 
   Los scripts leen el archivo integrado indicado y escriben artefactos en `reports/eda/`; no modifican el CSV de entrada. Si el archivo de datos cambia, comprobar de nuevo su SHA-256 y volver a generar los resultados. Los datos locales están excluidos de Git según el README.
