@@ -29,6 +29,59 @@ Entradas: `data/accidentes/accidentes-*.csv`, `data/meteorologia/*.csv` y `data/
 
 Los scripts anteriores se conservan en `src/legacy/` como referencia: su gráfico cuenta filas replicadas como accidentes y no debe usarse para sacar conclusiones.
 
+## Preprocesado de accidentes y modelos de recuento (Spark ML)
+
+Este trabajo usa **solo los datos de accidentes**; la meteorología y el pipeline anterior quedan fuera. Se hace en tres pasos, con documentación detallada en `docs/` y registro en `findings/` (INS-004 a INS-006, DEC-013 y DEC-014).
+
+### 1. Perfil de calidad
+Los 8 archivos de accidentes (2019 – agosto 2026) tienen 355.639 filas, una por **implicado**, y 151.716 accidentes (`num_expediente`). Los campos del accidente nunca se contradicen dentro de un expediente. Problemas encontrados:
+- Los ausentes se escriben `NULL` hasta 2023 y como cadena vacía desde 2024.
+- En 2026 las coordenadas usan coma decimal; 6 filas tienen `#¡VALOR!` (error de Excel).
+- La gravedad (`lesividad`) falta en el 45 % de los implicados y en todos los implicados del 42 % de los accidentes. El vacío no equivale a «Sin asistencia sanitaria» (código 14); su significado está pendiente de contrastar con la fuente.
+- `positiva_droga` solo registra positivos: un nulo no es un negativo.
+
+### 2. Preprocesado (`src/accident_preprocessing.py`)
+Genera dos tablas Parquet en `data/processed/` (no se suben a Git; se regeneran):
+- **`accidentes_implicados.parquet`** (una fila por implicado): ausentes unificados, fecha y hora tipadas (hora local sin zona, para que los cambios de hora no la desplacen), coordenadas corregidas o anuladas si no son válidas, y grupos de meteorología (5), vehículo (42 tipos → 8), persona (conductor, pasajero, peatón) y edad (9). La gravedad se pasa a la escala de la DGT: ileso, leve, grave (ingreso > 24 h) y fallecido; los vacíos quedan como desconocidos. Se eliminan la dirección y el número (texto libre sensible).
+- **`accidentes.parquet`** (una fila por accidente): campos del accidente, variables de calendario, número de implicados por tipo, vehículos por grupo (contados por conductores, uno por vehículo), indicadores de peatón, moto, bici/VMP y vehículo pesado, alcohol y drogas, y la peor gravedad conocida.
+
+El programa no sobrescribe salidas y se detiene si se pierden filas o aparece un valor sin grupo. Detalle en [docs/accident_preprocessing.md](docs/accident_preprocessing.md).
+
+### 3. Predicción de accidentes diarios por distrito (`src/count_models.py`)
+Objetivo: predecir cuántos accidentes habrá en cada distrito al día siguiente, con información disponible al cierre del día anterior, para aplicarlo después en **Structured Streaming**.
+- **Datos:** rejilla completa de 21 distritos × día, con 0 en los días sin accidentes.
+- **Variables:** distrito, día de la semana, mes, festivos aproximados, tendencia y recuentos de días anteriores (ayer, hace 7 días, medias de 7 y 28 días).
+- **Periodos:** entrenamiento hasta agosto de 2025 sin el periodo COVID (marzo 2020 – junio 2021); validación de septiembre de 2025 a febrero de 2026 para elegir hiperparámetros; **los últimos 6 meses (marzo – agosto 2026) se reservan para el flujo** y la evaluación final.
+- **Modelos:** tres referencias simples y cinco regresores de Spark ML.
+
+| Modelo | MAE distrito-día | MAE ciudad-día |
+|---|---|---|
+| Referencia: media de los 4 mismos días de la semana | 1,53 | 9,6 |
+| **GLM Poisson** (mejor en validación) | **1,35** | **7,3** |
+| Gradient boosted trees | 1,37 | 7,4 |
+| Regresión lineal | 1,36 | 7,6 |
+| Random forest | 1,39 | 7,8 |
+| Árbol de decisión | 1,40 | 8,0 |
+
+Resultados en el periodo de flujo. Todos los modelos mejoran las referencias, pero se parecen entre sí: con ~2,8 accidentes por distrito y día, el azar ya produce un error de ~1,30 aunque se conociera la tasa exacta. El mejor modelo se guarda en `models/conteos/` (no se sube a Git). Detalle y gráfico en [docs/count_models.md](docs/count_models.md).
+
+### Cómo reproducirlo
+```bash
+python3 -m venv .venv
+.venv/bin/pip install pyspark==4.2.0 numpy pandas pyarrow matplotlib pytest
+.venv/bin/python src/accident_preprocessing.py   # data/processed/*.parquet
+.venv/bin/python src/count_models.py             # reports/modelos/conteos/ y models/conteos/
+.venv/bin/python src/plot_count_models.py
+.venv/bin/python -m pytest tests                 # 14 pruebas unitarias
+```
+Probado con PySpark 4.2.0, Python 3.14 y Java 21. `requirements.txt` fija PySpark 3.5.7, que no se instala en Python 3.14: el equipo debe decidir la versión.
+
+### Pendiente
+- Contrastar el significado de los vacíos de gravedad con la documentación de origen.
+- Añadir periodos vacacionales (la Semana Santa de 2026 se sobreestimó) y revisar los festivos.
+- Demostración de Structured Streaming sobre marzo – agosto 2026 con el modelo guardado.
+- CI con GitHub Actions.
+
 Kit docente reutilizable para un máster de Ciencia de Datos. El alumno introduce su CSV en `data/` (o lo adjunta al chat), rellena archivos de `context/` y conversa con una IA que consulta `AGENTS.md`.
 
 ## Inicio rápido

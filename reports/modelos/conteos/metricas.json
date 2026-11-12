@@ -1,0 +1,331 @@
+{
+  "periodos": {
+    "entrenamiento": "2019-01-29 a 2025-08-31 sin 2020-03-01 a 2021-06-30",
+    "validacion": "2025-09-01 a 2026-02-28",
+    "flujo": "2026-03-01 a 2026-08-31"
+  },
+  "filas": {
+    "entrenamiento": 40320,
+    "validacion": 3801,
+    "flujo": 3864
+  },
+  "variables": [
+    "cod_distrito",
+    "dia_semana",
+    "mes",
+    "festivo",
+    "vispera_festivo",
+    "anios_desde_2019",
+    "lag_1",
+    "lag_7",
+    "media_7",
+    "media_28",
+    "media_mismo_dia_4s",
+    "ciudad_media_7"
+  ],
+  "mejor_por_validacion": "GLM Poisson",
+  "modelo_guardado": "/Users/antonismoumouris/Documents/master/madrid-road-safety-weather-analytics/models/conteos/mejor_modelo",
+  "resultados": {
+    "Ingenuo: mismo día semana anterior": {
+      "tipo": "referencia",
+      "validacion": {
+        "mae_distrito_dia": 1.91,
+        "rmse_distrito_dia": 2.5325,
+        "mae_ciudad_dia": 12.2,
+        "mape_ciudad_dia": 0.2102
+      },
+      "flujo": {
+        "mae_distrito_dia": 1.8613,
+        "rmse_distrito_dia": 2.4406,
+        "mae_ciudad_dia": 11.42,
+        "mape_ciudad_dia": 0.2211
+      }
+    },
+    "Media 4 mismos días de semana": {
+      "tipo": "referencia",
+      "validacion": {
+        "mae_distrito_dia": 1.5867,
+        "rmse_distrito_dia": 2.0508,
+        "mae_ciudad_dia": 11.66,
+        "mape_ciudad_dia": 0.2006
+      },
+      "flujo": {
+        "mae_distrito_dia": 1.5309,
+        "rmse_distrito_dia": 1.957,
+        "mae_ciudad_dia": 9.61,
+        "mape_ciudad_dia": 0.1962
+      }
+    },
+    "Media 28 días": {
+      "tipo": "referencia",
+      "validacion": {
+        "mae_distrito_dia": 1.4932,
+        "rmse_distrito_dia": 1.9237,
+        "mae_ciudad_dia": 12.35,
+        "mape_ciudad_dia": 0.2147
+      },
+      "flujo": {
+        "mae_distrito_dia": 1.4308,
+        "rmse_distrito_dia": 1.8291,
+        "mae_ciudad_dia": 10.78,
+        "mape_ciudad_dia": 0.2178
+      }
+    },
+    "Regresión lineal": {
+      "tipo": "ML",
+      "parametros": {},
+      "segundos_entrenamiento": 2.8,
+      "probados": [
+        {
+          "parametros": {},
+          "mae_distrito_dia": 1.4168,
+          "rmse_distrito_dia": 1.8299,
+          "mae_ciudad_dia": 8.17,
+          "mape_ciudad_dia": 0.1344
+        }
+      ],
+      "validacion": {
+        "mae_distrito_dia": 1.4168,
+        "rmse_distrito_dia": 1.8299,
+        "mae_ciudad_dia": 8.17,
+        "mape_ciudad_dia": 0.1344
+      },
+      "flujo": {
+        "mae_distrito_dia": 1.361,
+        "rmse_distrito_dia": 1.7572,
+        "mae_ciudad_dia": 7.56,
+        "mape_ciudad_dia": 0.1426
+      }
+    },
+    "GLM Poisson": {
+      "tipo": "ML",
+      "parametros": {
+        "regParam": 0.0
+      },
+      "segundos_entrenamiento": 1.4,
+      "probados": [
+        {
+          "parametros": {
+            "regParam": 0.0
+          },
+          "mae_distrito_dia": 1.4089,
+          "rmse_distrito_dia": 1.8229,
+          "mae_ciudad_dia": 8.06,
+          "mape_ciudad_dia": 0.1326
+        },
+        {
+          "parametros": {
+            "regParam": 0.01
+          },
+          "mae_distrito_dia": 1.4398,
+          "rmse_distrito_dia": 1.8486,
+          "mae_ciudad_dia": 8.21,
+          "mape_ciudad_dia": 0.1418
+        }
+      ],
+      "validacion": {
+        "mae_distrito_dia": 1.4089,
+        "rmse_distrito_dia": 1.8229,
+        "mae_ciudad_dia": 8.06,
+        "mape_ciudad_dia": 0.1326
+      },
+      "flujo": {
+        "mae_distrito_dia": 1.3505,
+        "rmse_distrito_dia": 1.7485,
+        "mae_ciudad_dia": 7.33,
+        "mape_ciudad_dia": 0.1359
+      }
+    },
+    "Árbol de decisión": {
+      "tipo": "ML",
+      "parametros": {
+        "maxDepth": 6
+      },
+      "segundos_entrenamiento": 1.0,
+      "probados": [
+        {
+          "parametros": {
+            "maxDepth": 6
+          },
+          "mae_distrito_dia": 1.4386,
+          "rmse_distrito_dia": 1.8589,
+          "mae_ciudad_dia": 9.02,
+          "mape_ciudad_dia": 0.1487
+        },
+        {
+          "parametros": {
+            "maxDepth": 10
+          },
+          "mae_distrito_dia": 1.5329,
+          "rmse_distrito_dia": 1.9972,
+          "mae_ciudad_dia": 8.89,
+          "mape_ciudad_dia": 0.1465
+        }
+      ],
+      "validacion": {
+        "mae_distrito_dia": 1.4386,
+        "rmse_distrito_dia": 1.8589,
+        "mae_ciudad_dia": 9.02,
+        "mape_ciudad_dia": 0.1487
+      },
+      "flujo": {
+        "mae_distrito_dia": 1.4036,
+        "rmse_distrito_dia": 1.7839,
+        "mae_ciudad_dia": 7.95,
+        "mape_ciudad_dia": 0.154
+      }
+    },
+    "Random forest": {
+      "tipo": "ML",
+      "parametros": {
+        "numTrees": 100,
+        "maxDepth": 12
+      },
+      "segundos_entrenamiento": 21.1,
+      "probados": [
+        {
+          "parametros": {
+            "numTrees": 50,
+            "maxDepth": 8
+          },
+          "mae_distrito_dia": 1.4282,
+          "rmse_distrito_dia": 1.8445,
+          "mae_ciudad_dia": 8.86,
+          "mape_ciudad_dia": 0.1468
+        },
+        {
+          "parametros": {
+            "numTrees": 50,
+            "maxDepth": 12
+          },
+          "mae_distrito_dia": 1.4283,
+          "rmse_distrito_dia": 1.8433,
+          "mae_ciudad_dia": 8.22,
+          "mape_ciudad_dia": 0.1379
+        },
+        {
+          "parametros": {
+            "numTrees": 100,
+            "maxDepth": 8
+          },
+          "mae_distrito_dia": 1.4283,
+          "rmse_distrito_dia": 1.8456,
+          "mae_ciudad_dia": 8.93,
+          "mape_ciudad_dia": 0.1483
+        },
+        {
+          "parametros": {
+            "numTrees": 100,
+            "maxDepth": 12
+          },
+          "mae_distrito_dia": 1.4274,
+          "rmse_distrito_dia": 1.8418,
+          "mae_ciudad_dia": 8.38,
+          "mape_ciudad_dia": 0.1406
+        }
+      ],
+      "validacion": {
+        "mae_distrito_dia": 1.4274,
+        "rmse_distrito_dia": 1.8418,
+        "mae_ciudad_dia": 8.38,
+        "mape_ciudad_dia": 0.1406
+      },
+      "flujo": {
+        "mae_distrito_dia": 1.3847,
+        "rmse_distrito_dia": 1.7651,
+        "mae_ciudad_dia": 7.8,
+        "mape_ciudad_dia": 0.1547
+      },
+      "importancia": {
+        "media_28": 0.2787,
+        "media_7": 0.1566,
+        "media_mismo_dia_4s": 0.1353,
+        "cod_distrito": 0.0914,
+        "ciudad_media_7": 0.0686,
+        "dia_semana": 0.0673,
+        "lag_1": 0.0513,
+        "anios_desde_2019": 0.0495,
+        "lag_7": 0.0407,
+        "mes": 0.0369,
+        "festivo": 0.0185,
+        "vispera_festivo": 0.0053
+      }
+    },
+    "Gradient boosted trees": {
+      "tipo": "ML",
+      "parametros": {
+        "maxIter": 50,
+        "maxDepth": 4
+      },
+      "segundos_entrenamiento": 6.6,
+      "probados": [
+        {
+          "parametros": {
+            "maxIter": 50,
+            "maxDepth": 4
+          },
+          "mae_distrito_dia": 1.4192,
+          "rmse_distrito_dia": 1.836,
+          "mae_ciudad_dia": 7.9,
+          "mape_ciudad_dia": 0.1289
+        },
+        {
+          "parametros": {
+            "maxIter": 50,
+            "maxDepth": 6
+          },
+          "mae_distrito_dia": 1.4474,
+          "rmse_distrito_dia": 1.8863,
+          "mae_ciudad_dia": 8.53,
+          "mape_ciudad_dia": 0.1367
+        },
+        {
+          "parametros": {
+            "maxIter": 100,
+            "maxDepth": 4
+          },
+          "mae_distrito_dia": 1.4203,
+          "rmse_distrito_dia": 1.8478,
+          "mae_ciudad_dia": 8.33,
+          "mape_ciudad_dia": 0.1334
+        },
+        {
+          "parametros": {
+            "maxIter": 100,
+            "maxDepth": 6
+          },
+          "mae_distrito_dia": 1.4729,
+          "rmse_distrito_dia": 1.9233,
+          "mae_ciudad_dia": 8.9,
+          "mape_ciudad_dia": 0.1443
+        }
+      ],
+      "validacion": {
+        "mae_distrito_dia": 1.4192,
+        "rmse_distrito_dia": 1.836,
+        "mae_ciudad_dia": 7.9,
+        "mape_ciudad_dia": 0.1289
+      },
+      "flujo": {
+        "mae_distrito_dia": 1.371,
+        "rmse_distrito_dia": 1.7527,
+        "mae_ciudad_dia": 7.38,
+        "mape_ciudad_dia": 0.142
+      },
+      "importancia": {
+        "media_28": 0.3625,
+        "cod_distrito": 0.1715,
+        "dia_semana": 0.1157,
+        "mes": 0.0828,
+        "ciudad_media_7": 0.0803,
+        "lag_1": 0.0502,
+        "media_mismo_dia_4s": 0.0406,
+        "media_7": 0.032,
+        "anios_desde_2019": 0.0262,
+        "festivo": 0.0217,
+        "lag_7": 0.0096,
+        "vispera_festivo": 0.0069
+      }
+    }
+  }
+}

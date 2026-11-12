@@ -10,3 +10,5 @@ __pycache__/
 proyecto_completo.txt
 reports/*.zip
 reports/transcripcion_chat.*
+# Modelos entrenados (se regeneran)
+models/
