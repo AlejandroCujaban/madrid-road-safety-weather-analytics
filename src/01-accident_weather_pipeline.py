@@ -21,7 +21,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data")
     parser.add_argument("--config", type=Path, default=ROOT / "config" / "districts.json")
-    parser.add_argument("--output", type=Path, default=ROOT / "data" / "processed" / "accidentes_meteorologia_ordenado.csv")
+    parser.add_argument("--output", type=Path, default=ROOT / "data" / "processed" / "01-accidentes_meteorologia_ordenado.csv")
     args = parser.parse_args()
     if args.output.exists():
         raise SystemExit(f"La salida ya existe: {args.output}. Elige otra ruta para no sobrescribirla.")

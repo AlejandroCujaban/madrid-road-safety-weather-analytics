@@ -1,0 +1,81 @@
+# Catálogo de datos
+
+Se utilizan las copias ya descargadas. Las fechas indican la cobertura observada de los archivos locales. Los CSV usan UTF-8 y separador `;`. Los recuentos corresponden al perfil verificado del 19 de noviembre de 2026. [Estadísticas de las fuentes](../reports/audit/statistics.json) · [Comprobaciones PySpark](../reports/audit/spark_statistics.json)
+
+## Accidentes originales
+
+- **Ubicación.** `data/accidentes/accidentes-*.csv`, ocho archivos anuales con 19 columnas. Del 1 de enero de 2019 al 31 de agosto de 2026. Contienen **355.639 filas de personas implicadas** y **151.716 expedientes distintos**.
+- **Campos.** `num_expediente` agrupa a las personas del mismo accidente. `fecha` usa día/mes/año, `hora` es la hora registrada, y `cod_distrito` y `distrito` identifican el distrito. El tipo, las coordenadas y el estado meteorológico anotado describen el accidente. El estado anotado solo existe para accidentes registrados.
+- **Tratamiento.** El pipeline consolida a una fila por expediente. Para cada campo conserva el valor no vacío cuando es único y marca como nulos los valores en conflicto. Usa el inicio de la hora para unir.
+- **Límites.** El objetivo se refiere al registro de Policía Municipal. La copia de 2026 es parcial. Cuatro expedientes consolidados carecen de distrito y 21 tienen hora local ambigua bajo Europe/Madrid. No divulgar atributos de personas ni ubicaciones precisas en ejemplos o resultados.
+
+Fuentes y condiciones de reutilización. [Catálogo municipal de accidentes](https://datos.madrid.es/dataset/300228-0-accidentes-trafico-detalle) · [Diccionario de accidentes](https://datos.madrid.es/FWProjects/egob/Catalogo/Seguridad/Ficheros/Estructura_ConjuntoDatos_Accidentesv2.pdf)
+
+## Meteorología horaria
+
+- **Ubicación.** `data/meteorologia/300352-*-meteorologicos-horarios-csv.csv`, 69 archivos, **238.459 filas** de 56 columnas. Fechas de origen entre el 1 de enero de 2019 y el 30 de septiembre de 2026.
+- **Granularidad y campos.** Una fila identifica estación, magnitud, punto de muestreo y fecha (`ANO`, `MES`, `DIA`). `H01` a `H24` contienen mediciones y `V01` a `V24`, sus banderas. El código `V` indica un valor válido según la fuente.
+- **Tratamiento.** El pipeline expande las 24 columnas horarias, filtra por validez, excluye observaciones contradictorias para una misma estación, instante y magnitud, y agrega por distrito y hora. Usa media circular para dirección del viento. La sesión PySpark usa `Europe/Madrid` y sitúa H24 en la medianoche del día siguiente.
+- **Límites.** Faltan julio de 2019, abril de 2022, mayo y agosto de 2024. Hay extremos que requieren reglas explícitas antes del modelado. La equivalencia horaria con los accidentes y la disponibilidad de las mediciones en el momento de emitir un pronóstico siguen pendientes de confirmar.
+
+| Código | Columna derivada | Unidad |
+|---:|---|---|
+| 81 | `velocidad_viento` | m/s |
+| 82 | `direccion_viento` | grados |
+| 83 | `temperatura` | °C |
+| 86 | `humedad_relativa` | % |
+| 87 | `presion_barometrica` | mbar |
+| 88 | `radiacion_solar` | W/m² |
+| 89 | `precipitacion` | mm acumulados |
+
+Fuentes y condiciones de reutilización. [Catálogo municipal de datos horarios](https://datos.madrid.es/dataset/300352-0-meteorologicos-horarios) · [Formato horario y banderas](https://datos.madrid.es/FWProjects/egob/Catalogo/MedioAmbiente/DatosMeteorologicos/Ficheros/Interpretaci%C3%B3n_datos_meteorologicos.pdf) · [Unidades y magnitudes](https://datos.madrid.es/FWProjects/egob/Catalogo/MedioAmbiente/DatosMeteorologicos/Ficheros/Estructura_Estaciones%20meteorol%C3%B3gicas.pdf)
+
+## Catálogo de estaciones
+
+- **Ubicación.** `data/estaciones/estaciones-metereologicas.csv`, **26 estaciones** y 23 columnas. Inventario municipal sin vigencia temporal explícita.
+- **Campos.** `CÓDIGO_CORTO` identifica la estación en los CSV horarios. El catálogo incluye nombre, coordenadas, altitud y magnitudes disponibles.
+- **Tratamiento y límites.** El pipeline comprueba unicidad y usa [districts.json](../config/districts.json) para asignar estaciones a 15 de los 21 distritos. Retiro, Tetuán, Latina, Usera, Vicálvaro y San Blas-Canillejas carecen de asignación. Una media del distrito representa a las estaciones que aportan datos en la franja.
+
+## CSV integrado de PySpark
+
+- **Ubicación.** `data/processed/01-accidentes_meteorologia_ordenado.csv`. Salida local, ignorada por Git, que se puede regenerar con la [guía de ejecución](user_guide.md).
+- **Cobertura y granularidad.** **151.716 filas** y 12 columnas, del 1 de enero de 2019 al 31 de agosto de 2026. Una fila por accidente consolidado, con unión izquierda a meteorología por código de distrito e instante horario. El CSV exportado omite el expediente.
+- **Campos.** `fecha_accidente`, `hora`, `cod_distrito`, `distrito`, `estado_meteorológico` y las siete magnitudes de la tabla anterior.
+- **Límites.** 103.499 filas tienen alguna medición meteorológica (68,22 %). El CSV solo contiene accidentes y puede contener varios por distrito-hora.
+
+## Panel distrito-hora
+
+**Salida.** `data/processed/02-panel_distrito_hora/` (Parquet) y `data/processed/02-panel_distrito_hora.csv` (CSV UTF-8, separador `;`). El CSV muestra la hora local con offset y representa los nulos con campos vacíos. Una fila por código de distrito e instante horario. Incluye los 21 distritos y todas las horas físicas entre el 1 de enero de 2019 a las 00:00 y el 1 de septiembre de 2026 a las 00:00, con límite final excluido y horario de Madrid.
+
+| Columna | Tipo de Spark | Significado |
+|---|---|---|
+| `fecha_hora` | timestamp | Instante del inicio de la hora. Se muestra en la zona horaria de la sesión |
+| `cod_distrito`, `distrito` | int, string | Código y nombre del catálogo |
+| `num_accidentes`, `label` | bigint, int | Recuento consolidado y etiqueta `1` si es positivo, `0` si es cero |
+| `hora_del_dia`, `dia_semana`, `mes`, `anio` | int | Calendario local. Lunes = 1, domingo = 7 |
+| Las siete magnitudes de la tabla anterior | double | Observaciones agregadas, con `null` cuando faltan |
+
+**Accidentes.** Se reutiliza la consolidación por expediente. Cuando falta un recuento se asignan cero accidentes registrados. Se contabilizan aparte los expedientes sin distrito asignable o sin una hora válida dentro del periodo.
+
+**Tiempo.** La clave usa un instante absoluto y el calendario se deriva en `Europe/Madrid`. El salto de primavera omite la hora inexistente. Las dos ocurrencias de otoño se conservan como instantes distintos. Un accidente con hora repetida y sin offset se asigna a la primera ocurrencia, según la conversión del batch. La meteorología conserva la interpretación H01–H24 del pipeline original.
+
+**Meteorología.** Se agrega a partir de los CSV horarios y las estaciones, y se une por la izquierda a toda la cuadrícula. Las casillas con cero accidentes conservan las mediciones disponibles. Un nulo permanece distinto de una precipitación observada de cero. Las mediciones corresponden a un análisis retrospectivo.
+
+**Conciliación de accidentes.** De los **151.716 expedientes distintos** de los CSV originales, **4 carecen de distrito asignable** y quedan fuera del panel. Los **151.712 restantes** coinciden con la suma de `num_accidentes` en el panel. La exclusión afecta al recuento por distrito-hora. Los cuatro expedientes siguen en los datos de origen.
+
+**Verificación local.** 1.411.179 claves únicas, 138.954 filas positivas y 1.272.225 negativas. Hay alguna medición en 918.640 filas (65,10 %), incluidas 824.190 filas sin accidentes. El panel se releyó con Spark para comprobar los tipos y la cardinalidad.
+
+**Uso en Spark ML.** Usar distrito y calendario para la primera referencia. Excluir `num_accidentes` del vector. El expediente queda fuera del esquema. Usar `anio` para separar entrenamiento (2019–2024), validación (2025) y evaluación/reproducción (2026).
+
+## Salidas incrementales de la reproducción
+
+El paso 05 usa `data/processed/05-streaming/AAAA-MM-DD/` por defecto. Cada ejecución guarda en su directorio un manifiesto versión 2 con fecha, ruta del panel y huella SHA-256 del modelo y sus métricas y archivos JSON publicados mediante renombrado atómico. Cada archivo horario contiene 21 filas ordenadas por distrito. La clave es `cod_distrito` + `hora`. Los instantes `hora`, `emision` y `revelacion` se expresan en segundos Unix. Para mostrarlos se usa Europe/Madrid.
+
+| Salida | Uso en la aplicación |
+|---|---|
+| `predicciones/<hora>.json` | Probabilidad, clasificación, GBT-A, instante de emisión y micro-lote del calendario. La ventana está abierta mientras solo exista la predicción. |
+| `cerradas/<hora>.json` | Ventana cerrada, recuento y acumulado diario del distrito, etiqueta `observado`, `acierto`, predicción, revelación y ambos micro-lotes. El mapa usa `acumulado`. Una hora futura aún carece de archivo. |
+| `estado.json` | Estado de la reproducción, hora simulada con zona, último lote de cada consulta, horas emitidas y cerradas, ventanas distrito-hora cerradas, eventos procesados y accidentes representados. |
+| `evaluacion.json` | Conciliación por clave, métricas, explicaciones breves y alcance de la evaluación, disponibles al ejecutar `validar` tras cerrar el día. |
+
+Los eventos procesados incluyen mensajes de calendario, grupos positivos de accidentes y marcadores de cierre. Cada grupo transporta el número de accidentes del distrito en esa hora. La fuente conserva la granularidad horaria original del panel. Los directorios de entrada y de checkpoint pertenecen a Spark y al productor. La aplicación puede consumir únicamente las salidas publicadas.
