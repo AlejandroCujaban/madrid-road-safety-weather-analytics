@@ -1,56 +1,28 @@
-# Proyecto de análisis exploratorio visual con copiloto IA
+# Predicción de accidentes y meteorología en Madrid
 
-El trabajo requiere Spark ML y Spark Structured Streaming; las ampliaciones para una alta calificación se eligen por el equipo. Los requisitos y su estado se describen en [requisitos académicos](context/academic_requirements.md) y la [guía de desarrollo Python](protocols/python_development.md), que incluye pruebas y CI. Estar documentado no implica que el modelo, el streaming, las pruebas o CI estén implementados.
+Proyecto académico para estimar la probabilidad de que se registre al menos un accidente de tráfico en un distrito de Madrid durante una hora. Usa los datos de accidentes de la Policía Municipal y las mediciones horarias y el catálogo de estaciones de la red meteorológica del Ayuntamiento de Madrid.
 
-El equipo y los asistentes pueden consultar la [hoja de ruta](docs/roadmap.md) para conocer las etapas propuestas, dependencias y estimaciones orientativas.
+## Funcionamiento y estado
 
-## Pipeline de accidentes y meteorología
-
-El punto de entrada es `src/accident_weather_pipeline.py`. Requiere Python 3.10 o superior, PySpark 3.5.7 y Java compatible. Desde esta carpeta, con el entorno Python activado:
-
-```bash
-python src/accident_weather_pipeline.py --output data/processed/accidentes_meteorologia_nuevo.csv
-python src/validate_weather_pipeline.py data/processed/accidentes_meteorologia_nuevo.csv
-```
-
-La salida debe ser nueva. Si `SPARK_HOME` apunta a otra versión de Spark, en Linux ejecuta el primer comando con `env -u SPARK_HOME` delante. El programa muestra el progreso y genera un único CSV final, sin guardar tablas intermedias.
-
-| Archivo | Responsabilidad |
-|---|---|
-| `src/accidents.py` | Consolida registros por expediente y marca conflictos. |
-| `src/stations.py` | Relaciona estaciones con distritos usando la configuración. |
-| `src/weather.py` | Pasa las mediciones a horas, filtra valores válidos y agrega por distrito. |
-| `src/dataset.py` | Une accidentes y meteorología manteniendo accidentes sin mediciones. |
-| `src/reading.py` | Lee los CSV originales. |
-| `src/validate_weather_pipeline.py` | Comprueba unicidad y cobertura del resultado. |
-| `config/districts.json` | Nombres y códigos de distrito y asignación de cada estación. |
-
-Entradas: `data/accidentes/accidentes-*.csv`, `data/meteorologia/*.csv` y `data/estaciones/estaciones-metereologicas.csv`. Las fuentes originales se comparten en el repositorio; `data/processed/` se excluye y se genera localmente. Antes de redistribuir o reutilizar los originales, verificar sus condiciones de licencia y privacidad. La asignación de estaciones proviene de sus coordenadas y los límites municipales; al incorporar una nueva estación hay que revisarla y actualizar el JSON. Hay cuatro meses meteorológicos ausentes y no todos los distritos tienen estaciones. Una medición de distrito es un promedio de estaciones disponibles, no necesariamente del lugar del accidente. Verificar el tratamiento de cambios de hora antes de usar el resultado para decisiones operativas. El dataset contiene solo accidentes, por lo que no basta para entrenar una predicción de ocurrencia sin añadir periodos sin accidentes.
-
-Los scripts anteriores se conservan en `src/legacy/` como referencia: su gráfico cuenta filas replicadas como accidentes y no debe usarse para sacar conclusiones.
-
-Kit docente reutilizable para un máster de Ciencia de Datos. El alumno introduce su CSV en `data/` (o lo adjunta al chat), rellena archivos de `context/` y conversa con una IA que consulta `AGENTS.md`.
-
-## Inicio rápido
-1. Completar los campos `[PENDIENTE]` de `context/` con información **real** del trabajo.
-2. Colocar CSV en `data/` (no publicar datos sensibles) o adjuntarlo directamente en el chat.
-3. Pedir: «Lee `AGENTS.md` y los archivos de contexto. Resume objetivo, estructura de datos y riesgos antes de explorar».
-4. Pedir un perfilado inicial, validar las cifras y realizar un primer gráfico con Plotly.
-5. Tras cada análisis, el copiloto sugerirá hasta tres exploraciones, **sin ejecutarlas**; el alumno elige.
-6. Guardar notebooks, gráficos y hallazgos verificables; entregar resultados y registro de interacción si la asignatura lo solicita.
-
-## Compatibilidad
-- **Codex / otros agentes compatibles con `AGENTS.md`:** iniciar desde la raíz del repositorio.
-- **Claude Code:** utilizar `CLAUDE.md` como punto de entrada.
-- **GitHub Copilot:** usar `.github/copilot-instructions.md`.
-- **Chat convencional con CSV:** adjuntar el dataset y pegar `AGENTS.md` más el contenido relevante de `context/`/`protocols/`. Subir un ZIP no garantiza que la IA lea automáticamente todos los archivos.
+- **Implementado.** El pipeline batch de Python y PySpark consolida los accidentes y genera un CSV con meteorología por distrito y hora cuando hay mediciones. También existen un validador de cobertura del CSV y un informe EDA interactivo que se genera con `python src/eda.py`.
+- **Implementado.** El panel distrito-hora incluye ceros cuando no haya accidentes registrados en el periodo analizado. El panel incorpora mediciones de la fuente meteorológica independiente incluso en horas sin accidentes.
+- **Implementado.** Spark ML compara una regresión de distrito y calendario, su variante meteorológica y una referencia de frecuencia histórica. Las observaciones de la propia hora sirven para un análisis retrospectivo. La predicción anticipada requiere información disponible al emitirla. [Comparación de 2025](reports/comparacion_meteorologia_2025.md)
+- **Implementado y probado con datos sintéticos.** Structured Streaming reproduce datos históricos de 2026 con predicciones de GBT_A, checkpoints y evaluación. La ejecución manual del paso 05 con el artefacto actual queda pendiente. La partición prevista es 2019–2024 para entrenamiento, 2025 para validación y 2026 para demostración y evaluación final.
 
 ## Estructura
-- `context/`: negocio/dominio, objetivos, fuentes y diccionario.
-- `protocols/`: calidad, EDA, diseño visual, validación y modos IA.
-- `findings/`: registro acumulativo de hipótesis, hallazgos y decisiones.
-- `templates/`: plantillas de ficha y de informe final.
-- `data/`, `notebooks/`, `src/`, `reports/`: artefactos del estudiante.
 
-## Importante
-Las plantillas `[PENDIENTE]` **no son evidencia**. Revisar privacidad, licencias y condiciones de la herramienta elegida antes de compartir o reutilizar datasets.
+| Ruta | Contenido |
+|---|---|
+| `data/` | CSV originales y salida procesada local |
+| `src/` | Preparación de datos, análisis exploratorio, modelos Spark ML y reproducción con Structured Streaming |
+| `config/` | Catálogo de distritos y asignación de estaciones |
+| `reports/` | Resultados del análisis exploratorio y comprobaciones de datos |
+| `docs/` y `findings/` | Documentación de trabajo y bitácora |
+
+## Documentación
+
+- [Guía de ejecución local](docs/user_guide.md)
+- [Catálogo de datos](docs/dataset.md)
+- [Hoja de ruta](docs/roadmap.md)
+- [Guía de desarrollo](AGENTS.md)
+- [Bitácora de decisiones](findings/decisions.md)

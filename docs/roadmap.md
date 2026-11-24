@@ -1,31 +1,100 @@
-# Hoja de ruta del proyecto
+# Hoja de ruta — Predicción de accidentes de tráfico y meteorología en Madrid
 
-Revisión inicial: 7 de noviembre de 2026. Esta es una planificación orientativa, no una relación de funcionalidades verificadas. Antes de iniciar una tarea, revisar el código, los registros de `findings/` y los requisitos actuales; actualizar el estado y enlazar evidencias al completar avances relevantes. La selección y prioridad de tareas corresponden al equipo.
+El proyecto permitirá a un analista de movilidad y seguridad vial del Ayuntamiento de Madrid explorar la distribución histórica, temporal y geográfica de los accidentes, estudiar su relación con la meteorología, estimar la probabilidad de que se registre al menos un accidente por distrito y hora, y observar una reproducción histórica en el dashboard.
 
-## Estado de partida
+**Alcance académico.** Python y PySpark para preparar datos, Spark ML para entrenar, evaluar y reutilizar modelos, Structured Streaming para procesar eventos de forma incremental, Plotly para los gráficos y Plotly Dash para la interfaz. Los dos requisitos académicos obligatorios se demostrarán con ejecuciones reproducibles de Spark ML y Structured Streaming. Se priorizan la integración de fuentes y el desarrollo asistido por IA. Kafka y las comparaciones con Dask, Ray o Flink quedan como ampliaciones opcionales.
 
-- **Documentado:** objetivo, preguntas, requisitos académicos, guía Python y bitácora.
-- **Disponible:** fuentes locales compartidas, código de integración PySpark y EDA inicial con informe y visualizaciones. La calidad, cobertura y procedencia de los datos requieren más revisión.
-- **Pendiente:** contrastar las hipótesis principales sobre accidentes; implementar y evaluar Spark ML y Structured Streaming; completar pruebas, CI y tablero. Ambos componentes Spark son requisitos obligatorios, aunque puedan tener distinto peso.
+**Cortes para todos los experimentos.** Entrenar y ajustar transformaciones con **2019–2024**, validar con **2025** y reservar **enero–agosto de 2026** para evaluación final y reproducción histórica. Los datos de 2026 quedan fuera del ajuste de modelos, transformaciones y umbrales.
 
-## Etapas propuestas
+**Forma de trabajo.** Seguir [AGENTS.md](../AGENTS.md) con scripts pequeños y lineales, funciones de una responsabilidad, comentarios en español con cabeceras QUÉ / POR QUÉ e inspecciones ligeras. Mantener una arquitectura sencilla y añadir pruebas unitarias y de integración con cada funcionalidad importante.
 
-| Etapa | Trabajo y criterio orientativo de finalización | Estado inicial | Esfuerzo estimado |
-|---|---|---|---|
-| 1. Validar datos y pipeline | Verificar origen, licencia, cobertura, identificador de expediente, conflictos, estaciones, horas y uniones; documentar incidencias y conservar un identificador para comprobar accidentes únicos. | Pendiente de validación adicional | 10–20 h |
-| 2. Completar EDA de accidentes | Analizar accidentes únicos por distrito y periodo, y tipos según clima registrado; documentar denominadores, gráficos y límites. | Pendiente | 8–15 h |
-| 3. Preparar datos para predicción | Construir registros por distrito y franja, incluidos periodos con cero accidentes; incorporar meteorología disponible antes de predecir y evaluar su cobertura. | Pendiente | 8–15 h |
-| 4. Implementar Spark ML | Comparar al menos un modelo candidato con una referencia histórica usando separación cronológica y métricas documentadas. | Pendiente | 10–20 h |
-| 5. Implementar Structured Streaming | Procesar eventos por ventanas y demostrar resultados con reproducción histórica, simulación o una fuente real; indicar claramente cuál se utiliza. | Pendiente | 8–15 h |
-| 6. Pruebas y CI | Añadir pruebas unitarias y de integración con datos pequeños, documentación y GitHub Actions; verificar su ejecución. | Guía disponible; implementación pendiente | 8–15 h |
-| 7. Tablero y entrega | Preparar una visualización proporcionada al tiempo disponible, reunir resultados, actualizar el informe y ensayar la demostración. | Pendiente | 8–15 h |
+## Fase 1 — Preparación de datos
 
-Las cifras son estimaciones iniciales del esfuerzo conjunto, no plazos comprometidos. Se estimó un total aproximado de 60–110 horas con posibles solapamientos; depende del tamaño del equipo, la experiencia, la rúbrica y, especialmente, la calidad de los datos. Revisar estas cifras cuando se conozcan esos factores.
+- [x] Consolidar los accidentes municipales a una fila por expediente y guardar el CSV batch enriquecido.
+- [x] Procesar las mediciones horarias municipales y el catálogo de estaciones, y agregar la meteorología por distrito y hora.
+- [x] Construir el panel distrito-hora de enero de 2019 a agosto de 2026, con calendario en `Europe/Madrid`, recuento y `label` binaria. Una franja sin registros se interpreta como cero accidentes registrados.
+- [x] Incorporar meteorología de la fuente independiente a franjas con y sin accidentes, preservando la diferencia entre medición ausente y valor observado cero.
+- [x] Guardar el panel en Parquet y CSV y validar el esquema, las claves, los recuentos, la etiqueta y la cobertura meteorológica.
 
-## Dependencias y prioridades
+**Panel verificado.** 1.411.179 observaciones en 21 distritos, 138.954 positivas, 1.272.225 negativas, 151.712 accidentes contabilizados y 918.640 observaciones con alguna medición meteorológica. Se usan las copias locales y se toma como base la consolidación existente. Reabrir duplicados o la revisión de datos solo ante un fallo concreto. [Catálogo de datos](dataset.md) · [Validación del panel](../reports/CUMPLIMIENTO_REQUISITOS.md#qué-existe-y-qué-se-pudo-verificar)
 
-Empezar por la calidad de los accidentes y la cobertura meteorológica. Después, la preparación de datos y Spark ML pueden avanzar en paralelo con la demostración de streaming. Para comparar tasas de riesgo se necesitan datos de exposición, que están pendientes; los recuentos de accidentes no son tasas.
+## Fase 2 — Spark ML: modelo base
 
-Para aspirar a una alta calificación, el equipo debe seleccionar ampliaciones según el enunciado y la rúbrica. La integración de fuentes y el desarrollo asistido por IA con pruebas y CI son candidatos alineados con el proyecto; no se garantiza que basten por sí solos. Kafka, Flink, Dask y Ray son opciones adicionales, no requisitos individuales obligatorios.
+- [x] Preparar el código de distrito, la hora del día, el día de la semana y el mes. Usar `label = 1` cuando haya al menos un accidente registrado y `0` en caso contrario. Mantener fuera de las features el expediente, `num_accidentes`, `label` y la información posterior al accidente.
+- [x] Entrenar en 2019–2024 una regresión logística en Spark ML y calcular una referencia histórica sencilla con el mismo periodo.
+- [x] Evaluar y comparar ambas en 2025 con precision, recall, F1, PR-AUC, matriz de confusión y calibración de probabilidades. Fijar el umbral de evaluación antes de usar 2026.
+- [x] Guardar el modelo entrenado con sus transformaciones de inferencia, las predicciones y las métricas. Verificar que el modelo se puede cargar y reutilizar.
+- [x] Probar el corte temporal, las columnas predictoras y el recorrido de entrenamiento, evaluación y recarga con datos sintéticos.
 
-Consultar [requisitos académicos](../context/academic_requirements.md), [preguntas e hipótesis](../context/research_questions.md), [hipótesis registradas](../findings/hypotheses.md), [hallazgos](../findings/insights.md) y [decisiones](../findings/decisions.md). Ninguna estimación o propuesta autoriza a presentar trabajo pendiente como realizado.
+**Validación 2025.** Se evaluaron 183.960 casillas, con 19.772 positivas. La regresión obtuvo PR-AUC 0,19145 y Brier 0,09211. La referencia histórica obtuvo PR-AUC 0,19190 y Brier 0,09194. Se verificaron la recarga y el recorrido con datos sintéticos en local. La ejecución en CI sigue pendiente. [Guía de ejecución](user_guide.md#entrenar-y-evaluar-el-modelo-base-de-spark-ml)
+
+**Dependencia.** Usa el Parquet validado en la fase 1.
+
+## Fase 3 — Spark ML: meteorología
+
+- [x] Añadir a las variables del modelo base temperatura, precipitación, humedad relativa, velocidad del viento y otras magnitudes justificadas. Definir reglas para ausencias y anomalías, manteniendo separado el cero observado, y ajustar las transformaciones con 2019–2024.
+- [x] Entrenar y guardar el segundo modelo Spark ML con sus transformaciones. Compararlo con el modelo base en 2025 sobre las mismas observaciones, periodos y métricas. Guardar predicciones y resultados.
+- [x] Documentar el experimento retrospectivo con meteorología observada durante la hora. Para la predicción anticipada, usar solo mediciones previas o pronósticos disponibles al emitirla y presentar ambos tipos de resultado como tales.
+- [x] Probar el tratamiento de nulos, ceros y anomalías, la disponibilidad temporal de las variables y la equivalencia de las muestras de evaluación.
+
+**Validación 2025.** Comparación sobre las mismas 183.960 casillas, al umbral fijado en fase 2. [Tabla de resultados](../reports/comparacion_meteorologia_2025.md)
+
+**Dependencia.** Reutiliza el panel y el esquema de evaluación del modelo base.
+
+- [x] Comparar RF y GBT con y sin meteorología mediante selección temporal en 2024 y evaluación emparejada de siete modelos en 2025. [Resultados y recomendación](../reports/comparacion_arboles_2025.md)
+
+## Fase 4 — Structured Streaming
+
+- [x] Preparar una fuente que reproduzca los registros históricos de 2026 por orden temporal y entregue eventos progresivamente en micro-lotes.
+- [x] Implementar una consulta real con `readStream` y `writeStream`. Agregar por distrito y ventana de una hora según el tiempo del evento, publicar resultados incrementales y configurar checkpoints.
+- [x] Contrastar las agregaciones con el batch sobre los mismos eventos. Probar el procesamiento de varios micro-lotes y la recuperación desde un checkpoint sin repetir resultados publicados.
+- [x] Cargar el modelo entrenado y generar predicciones con datos disponibles en el instante simulado de emisión. Compararlas cuando se conozcan los accidentes registrados de la hora objetivo y guardar la evaluación acotada de GBT-A sobre las ventanas cerradas del día reproducido.
+- [x] Probar con eventos sintéticos las ventanas, el reinicio y el orden entre predicción y observación del resultado. Documentar cómo repetir la demostración con los datos de 2026.
+
+**Alcance verificado.** Jornada del 15 de marzo de 2026, 48 micro-lotes con datos, recuperación entre procesos y 504 claves conciliadas con batch. La evaluación del periodo enero–agosto completo queda pendiente. [Ejecución y resultados](user_guide.md#reproducir-un-día-de-2026-con-gbt-a)
+
+**Dependencias.** La reproducción y la comparación con batch pueden empezar con los datos de 2026. La inferencia requiere un modelo guardado y evaluado. El uso anticipado del modelo meteorológico requiere entradas disponibles antes de la hora objetivo.
+
+## Fase 5 — Dashboard con Plotly Dash
+
+- [x] Disponer de un EDA V2 interactivo con Plotly como base de reutilización. [Código](../src/eda.py) · [HTML](../reports/eda/eda_v2.html)
+- [ ] Crear la aplicación Dash con una estructura sencilla. Revisar y reutilizar agregaciones y figuras del EDA V2. Consumir agregaciones preparadas y resultados de Spark, evitando duplicar transformaciones o invocar Spark en cada callback.
+
+### A — Calidad de estaciones meteorológicas
+
+- [ ] Mostrar un mapa de estaciones, su calidad y disponibilidad, y una matriz estación × variable. Mostrar porcentajes de mediciones válidas, ausentes, no finitas o anómalas, un ranking de estaciones con más incidencias y su distribución territorial. Evaluar cada magnitud sin asumir que corresponde a un sensor físico independiente.
+
+### B — Distribución geográfica de accidentes
+
+- [ ] **B1. Mapa de concentración por distrito.** Mostrar recuentos por distrito con filtros por fecha, día de la semana y hora.
+- [ ] **B2. Mapa animado de acumulación diaria.** Para la fecha elegida, colorear progresivamente en rojo los 21 distritos conforme se acumulan accidentes durante las horas. Incluir selector de fecha, control de hora, reproducción, pausa y reinicio. Graduar la intensidad según el total acumulado y mostrar distrito, accidentes de la hora y acumulado diario. Usar agregaciones distritales en la primera versión y admitir tanto datos históricos como resultados de la reproducción en streaming.
+
+### C — Accidentes y precipitación
+
+- [ ] Comparar precipitación positiva, precipitación cero y medición ausente. Mostrar en cada grupo el número de accidentes, el número de franjas distrito-hora y la proporción con accidentes sobre las franjas del grupo. Interpretar las diferencias como asociaciones descriptivas.
+
+### D — Evolución temporal
+
+- [ ] Mostrar series con agregación seleccionable anual, mensual y semanal y filtros por distrito y periodo, para comparar tendencias y estacionalidad.
+
+### E — Predicción interactiva
+
+- [ ] Permitir seleccionar distrito, fecha y hora e introducir temperatura, precipitación, humedad, viento y las demás variables utilizadas. Consultar los modelos Spark ML guardados y evaluados y mostrar la probabilidad del modelo histórico, la del meteorológico, su diferencia y el contexto de la estimación, incluido el carácter retrospectivo del escenario cuando corresponda.
+
+### F — Monitorización en streaming
+
+- [ ] Identificar la vista como **streaming simulado con datos históricos de 2026**. Incluir controles para iniciar, pausar y reiniciar la reproducción y consultar el instante simulado.
+- [ ] Mostrar estado del flujo, eventos procesados, resultados por distrito y hora, predicciones, comparación posterior con accidentes registrados y actualización del mapa diario de acumulación. Consultar periódicamente las salidas incrementales de Spark, sin cargar el panel completo ni reentrenar en cada actualización.
+
+**Dependencias.** A–D pueden desarrollarse sobre los datos y agregados históricos mientras avanzan los modelos y el flujo. E requiere ambos modelos guardados y evaluados. F y el modo streaming de B2 dependen de las salidas incrementales de la fase 4.
+
+- [ ] Añadir pruebas de integración al incorporar las vistas. Comprobar filtros y agregaciones, controles del mapa, inferencia con modelos guardados y actualización con salidas de un micro-lote.
+
+## Fase 6 — Calidad, integración y entrega
+
+- [x] Disponer de `AGENTS.md` con el contexto, las guías de programación y las pautas de pruebas, además del catálogo y la guía de ejecución batch y EDA. [Guía de ejecución](user_guide.md)
+- [ ] Consolidar las pruebas unitarias y de integración incorporadas durante las fases y ejecutarlas con datos sintéticos en GitHub Actions desde las primeras funcionalidades nuevas.
+- [ ] Actualizar la documentación con comandos, entradas y salidas de ML, streaming y Dash. Verificar el recorrido reproducible desde una copia limpia con las fuentes locales.
+- [ ] Preparar la demostración completa y comprobar el cumplimiento académico con evidencia de entrenamiento, evaluación y reutilización en Spark ML, y de micro-lotes, resultados y recuperación en Structured Streaming. Mostrar en Dash las seis secciones con sus fuentes y dependencias.
+
+**Dependencias.** Las pruebas y la configuración de CI pueden avanzar con cada fase. La verificación de entrega integra los modelos, el flujo y el dashboard.
