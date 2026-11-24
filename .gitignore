@@ -1,5 +1,7 @@
 # Datos locales y confidenciales (ajustar a la práctica)
 data/processed/
+# Datos de AEMET: se descargan con src/aemet_download.py (requiere clave)
+data/aemet/
 .ipynb_checkpoints/
 __pycache__/
 *.pyc
