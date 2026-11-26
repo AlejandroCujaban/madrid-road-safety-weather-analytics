@@ -82,7 +82,7 @@ Los eventos procesados incluyen mensajes de calendario, grupos positivos de acci
 
 ## Rama alternativa: AEMET climatología diaria
 
-**Fuentes nuevas.** `data/aemet/01-estaciones/` conserva el inventario climatológico AEMET, los polígonos oficiales de los 21 distritos en EPSG:4326 y `estaciones_madrid.csv`. Se selecciona por contención geográfica en el municipio de Madrid. `data/aemet/02-diarios/` conserva los bloques mensuales y sus metadatos originales, `diarios_estacion.csv` y la cobertura por estación. Estas descargas locales están ignoradas por Git; no reemplazan `data/meteorologia/` ni `data/estaciones/`.
+**Fuentes nuevas.** `data/aemet/01-estaciones/` conserva el inventario climatológico AEMET, los polígonos oficiales de los 21 distritos en EPSG:4326 y `estaciones_madrid.csv`. Se selecciona por contención geográfica en el municipio de Madrid. `data/aemet/02-diarios/` conserva los bloques mensuales y sus metadatos originales, `diarios_estacion.csv` y la cobertura por estación. Las fuentes descargadas y sus metadatos se versionan en `data/aemet/`.
 
 **Periodo.** Solicitud 2019–2026, con fin efectivo limitado al día de ejecución menos cuatro días. La instantánea queda congelada para reanudarla. El inventario y la ubicación son los disponibles en la consulta, no un historial de traslados; la exhaustividad de estaciones cerradas o series no publicadas no se puede asegurar. AEMET OpenData solo entrega sus series climatológicas disponibles y validadas.
 

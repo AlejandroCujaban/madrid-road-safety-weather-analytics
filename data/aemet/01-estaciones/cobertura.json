@@ -1,0 +1,40 @@
+{
+  "fuente": "AEMET OpenData",
+  "inventario_endpoint": "/api/valores/climatologicos/inventarioestaciones/todasestaciones",
+  "metadatos_inventario": "pendientes",
+  "cartografia_url": "https://services-eu1.arcgis.com/UrtTdLP2PYSxwtI6/arcgis/rest/services/L%C3%ADmites_administrativos_oficiales_del_Ayuntamiento_de_Madrid/FeatureServer/2/query?where=1%3D1&outFields=COD_DIS%2CNOMBRE&outSR=4326&returnGeometry=true&f=geojson",
+  "crs": "EPSG:4326",
+  "consulta_utc": "2026-11-24T18:32:07.239942+00:00",
+  "ambito": "Municipio de Madrid, no provincia ni Comunidad de Madrid",
+  "estaciones_seleccionadas": 5,
+  "distritos_con_estacion": [
+    3,
+    8,
+    9,
+    10,
+    21
+  ],
+  "distritos_sin_estacion": [
+    1,
+    2,
+    4,
+    5,
+    6,
+    7,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+  ],
+  "clasificacion_inventario": {
+    "fuera_municipio": 921,
+    "incluida": 5
+  },
+  "limite_historico": "Inventario disponible en la fecha de consulta. No garantiza todas las estaciones cerradas ni posiciones históricas; las series no publicadas deben solicitarse a AEMET."
+}

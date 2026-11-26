@@ -223,3 +223,7 @@ La comprobación final pasó las 41 pruebas de la suite y los 17 comandos de fas
 El 26 de noviembre de 2026 el equipo solicita explicar las dos filas de 03.1 y añadir la posición de mejor a peor. 03.1 calcula la referencia de frecuencia histórica por distrito, hora y día de la semana y la regresión logística de distrito y calendario; ambos resultados se evalúan sobre las mismas horas de 2025.
 
 La tabla incorpora posicion como primera columna y se publica ordenada por PR-AUC descendente y Brier ascendente para desempatar. Si ambas métricas coinciden se comparte posición. Cada actualización recalcula el orden completo, incluidas las filas anteriores del CSV. El podio global mantiene la procedencia y los tamaños de muestra para interpretar la cobertura distinta de Ayuntamiento y AEMET. Se regeneró la tabla de once resultados y aprobaron cuatro pruebas, incluida la actualización del podio y los empates.
+
+### DEC-022 — Versionado de las fuentes locales AEMET
+
+El 26 de noviembre de 2026 el equipo solicita subir data/aemet al repositorio. Se retira su exclusión de .gitignore y se incorpora la instantánea local con 297 archivos de fuentes, catálogos, cachés y metadatos, unos 20 MB. El archivo mayor ocupa menos de 2 MB y se utiliza Git ordinario. La revisión de los archivos CSV, JSON y TXT no detectó credenciales incrustadas. El alcance acordado de la subida es la carpeta AEMET y los ajustes de configuración y documentación asociados.

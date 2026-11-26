@@ -1,0 +1,15 @@
+{
+  "desde": "2019-01-01",
+  "hasta_solicitada": "2026-12-31",
+  "catalogo_sha256": "a0a9fcf8d8f1dcba4551845b24017b77a4f12d38518119eee6c102bf22fb1f63",
+  "indicativos": [
+    "3126Y",
+    "3129",
+    "3194U",
+    "3195",
+    "3196"
+  ],
+  "hasta_efectiva": "2026-11-20",
+  "fuente": "AEMET OpenData",
+  "aviso": "Instantánea reanudable. Para ampliar o refrescar la cobertura usa otro directorio."
+}

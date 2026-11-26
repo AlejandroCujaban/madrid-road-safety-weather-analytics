@@ -13,6 +13,3 @@ reports/transcripcion_chat.*
 
 # Configuración local del IDE
 .idea/
-
-# Descargas y catálogo local de AEMET
-data/aemet/

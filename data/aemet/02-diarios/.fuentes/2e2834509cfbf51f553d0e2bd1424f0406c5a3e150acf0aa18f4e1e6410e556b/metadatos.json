@@ -1,0 +1,195 @@
+{
+  "unidad_generadora": "Servicio del Banco Nacional de Datos ClimatolÃ³gicos",
+  "periodicidad": "1 vez al dÃ­a, con un retardo de 4 dÃ­as",
+  "descripcion": "ClimatologÃ­as diarias",
+  "formato": "application/json",
+  "copyright": "Â© AEMET. Autorizado el uso de la informaciÃ³n y su reproducciÃ³n citando a AEMET como autora de la misma.",
+  "notaLegal": "https://www.aemet.es/es/nota_legal",
+  "campos": [
+    {
+      "id": "fecha",
+      "descripcion": "fecha del dia (AAAA-MM-DD)",
+      "tipo_datos": "string",
+      "requerido": true
+    },
+    {
+      "id": "indicativo",
+      "descripcion": "indicativo climatolÃ³gico",
+      "tipo_datos": "string",
+      "requerido": true
+    },
+    {
+      "id": "nombre",
+      "descripcion": "nombre (ubicaciÃ³n) de la estaciÃ³n",
+      "tipo_datos": "string",
+      "requerido": true
+    },
+    {
+      "id": "provincia",
+      "descripcion": "provincia de la estaciÃ³n",
+      "tipo_datos": "string",
+      "requerido": true
+    },
+    {
+      "id": "altitud",
+      "descripcion": "altitud de la estaciÃ³n en m sobre el nivel del mar",
+      "tipo_datos": "float",
+      "unidad": "m",
+      "requerido": true
+    },
+    {
+      "id": "tmed",
+      "descripcion": "Temperatura media diaria",
+      "tipo_datos": "float",
+      "unidad": "Â°C",
+      "requerido": false
+    },
+    {
+      "id": "prec",
+      "descripcion": "PrecipitaciÃ³n diaria de 07 a 07",
+      "tipo_datos": "float",
+      "unidad": "mm (Ip = inferior a 0,1 mm) (Acum = PrecipitaciÃ³n acumulada)",
+      "requerido": false
+    },
+    {
+      "id": "tmin",
+      "descripcion": "Temperatura MÃ­nima del dÃ­a",
+      "tipo_datos": "float",
+      "unidad": "Â°C",
+      "requerido": false
+    },
+    {
+      "id": "horatmin",
+      "descripcion": "Hora y minuto de la temperatura mÃ­nima",
+      "tipo_datos": "string",
+      "unidad": "UTC",
+      "requerido": false
+    },
+    {
+      "id": "tmax",
+      "descripcion": "Temperatura MÃ¡xima del dÃ­a",
+      "tipo_datos": "float",
+      "unidad": "Â°C",
+      "requerido": false
+    },
+    {
+      "id": "horatmax",
+      "descripcion": "Hora y minuto de la temperatura mÃ¡xima",
+      "tipo_datos": "string",
+      "unidad": "UTC",
+      "requerido": false
+    },
+    {
+      "id": "dir",
+      "descripcion": "DirecciÃ³n de la racha mÃ¡xima",
+      "tipo_datos": "float",
+      "unidad": "decenas de grado (99 = direcciÃ³n variable)(88 = sin dato)",
+      "requerido": false
+    },
+    {
+      "id": "velmedia",
+      "descripcion": "Velocidad media del viento",
+      "tipo_datos": "float",
+      "unidad": "m/s",
+      "requerido": false
+    },
+    {
+      "id": "racha",
+      "descripcion": "Racha mÃ¡xima del viento",
+      "tipo_datos": "float",
+      "unidad": "m/s",
+      "requerido": false
+    },
+    {
+      "id": "horaracha",
+      "descripcion": "Hora y minuto de la racha mÃ¡xima",
+      "tipo_datos": "string",
+      "unidad": "UTC",
+      "requerido": false
+    },
+    {
+      "id": "sol",
+      "descripcion": "InsolaciÃ³n",
+      "tipo_datos": "float",
+      "unidad": "horas",
+      "requerido": false
+    },
+    {
+      "id": "presmax",
+      "descripcion": "PresiÃ³n mÃ¡xima al nivel de referencia de la estaciÃ³n",
+      "tipo_datos": "float",
+      "unidad": "hPa",
+      "requerido": false
+    },
+    {
+      "id": "horapresmax",
+      "descripcion": "Hora de la presiÃ³n mÃ¡xima (redondeada a la hora entera mÃ¡s prÃ³xima)",
+      "tipo_datos": "string",
+      "unidad": "UTC",
+      "requerido": false
+    },
+    {
+      "id": "presmin",
+      "descripcion": "PresiÃ³n mÃ­nima al nivel de referencia de la estaciÃ³n",
+      "tipo_datos": "float",
+      "unidad": "hPa",
+      "requerido": false
+    },
+    {
+      "id": "horapresmin",
+      "descripcion": "Hora de la presiÃ³n mÃ­nima (redondeada a la hora entera mÃ¡s prÃ³xima)",
+      "tipo_datos": "string",
+      "unidad": "UTC",
+      "requerido": false
+    },
+    {
+      "id": "hrmedia",
+      "descripcion": "Humedad relativa media diaria",
+      "tipo_datos": "float",
+      "unidad": "%",
+      "requerido": false
+    },
+    {
+      "id": "hrmax",
+      "descripcion": "Humedad relativa mÃ¡xima diaria",
+      "tipo_datos": "float",
+      "unidad": "%",
+      "requerido": false
+    },
+    {
+      "id": "horahrmax",
+      "descripcion": "Hora de la humedad relativa mÃ¡xima diaria",
+      "tipo_datos": "string",
+      "unidad": "UTC",
+      "requerido": false
+    },
+    {
+      "id": "hrmin",
+      "descripcion": "Humedad relativa mÃ­nima diaria",
+      "tipo_datos": "float",
+      "unidad": "%",
+      "requerido": false
+    },
+    {
+      "id": "horahrmin",
+      "descripcion": "Hora de la humedad relativa mÃ­nima diaria",
+      "tipo_datos": "string",
+      "unidad": "UTC",
+      "requerido": false
+    },
+    {
+      "id": "pintmax",
+      "descripcion": "Intensidad mÃ¡xima de precipitaciÃ³n",
+      "tipo_datos": "float",
+      "unidad": "mm/h (-0,3 = precipitaciÃ³n inapreciable < 0,1 mm/h)",
+      "requerido": false
+    },
+    {
+      "id": "horapintmax",
+      "descripcion": "Hora de la intensidad mÃ¡xima de precipitaciÃ³n",
+      "tipo_datos": "string",
+      "unidad": "UTC",
+      "requerido": false
+    }
+  ]
+}
