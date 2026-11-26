@@ -1,6 +1,6 @@
 # Catálogo de datos
 
-Se utilizan las copias ya descargadas. Las fechas indican la cobertura observada de los archivos locales. Los CSV usan UTF-8 y separador `;`. Los recuentos corresponden al perfil verificado del 19 de noviembre de 2026. [Estadísticas de las fuentes](../reports/audit/statistics.json) · [Comprobaciones PySpark](../reports/audit/spark_statistics.json)
+Se utilizan las copias ya descargadas. Las fechas indican la cobertura observada de los archivos locales. Los CSV usan UTF-8 y separador `;`. Los recuentos corresponden al perfil verificado del 19 de noviembre de 2026. [Recuentos Ayuntamiento](../reports/eda/ayuntamiento/resumen_datasets.csv) · [Recuentos AEMET](../reports/eda/aemet/resumen_datasets.csv)
 
 ## Accidentes originales
 
@@ -38,14 +38,14 @@ Fuentes y condiciones de reutilización. [Catálogo municipal de datos horarios]
 
 ## CSV integrado de PySpark
 
-- **Ubicación.** `data/processed/01-accidentes_meteorologia_ordenado.csv`. Salida local, ignorada por Git, que se puede regenerar con la [guía de ejecución](user_guide.md).
+- **Ubicación.** `data/processed/train/ayuntamiento/01-accidentes_meteorologia_ayuntamiento.csv`. Salida local, ignorada por Git, que se puede regenerar con la [guía de ejecución](user_guide.md).
 - **Cobertura y granularidad.** **151.716 filas** y 12 columnas, del 1 de enero de 2019 al 31 de agosto de 2026. Una fila por accidente consolidado, con unión izquierda a meteorología por código de distrito e instante horario. El CSV exportado omite el expediente.
 - **Campos.** `fecha_accidente`, `hora`, `cod_distrito`, `distrito`, `estado_meteorológico` y las siete magnitudes de la tabla anterior.
 - **Límites.** 103.499 filas tienen alguna medición meteorológica (68,22 %). El CSV solo contiene accidentes y puede contener varios por distrito-hora.
 
 ## Panel distrito-hora
 
-**Salida.** `data/processed/02-panel_distrito_hora/` (Parquet) y `data/processed/02-panel_distrito_hora.csv` (CSV UTF-8, separador `;`). El CSV muestra la hora local con offset y representa los nulos con campos vacíos. Una fila por código de distrito e instante horario. Incluye los 21 distritos y todas las horas físicas entre el 1 de enero de 2019 a las 00:00 y el 1 de septiembre de 2026 a las 00:00, con límite final excluido y horario de Madrid.
+**Salida.** `data/processed/train/ayuntamiento/02-panel_distrito_hora/` (Parquet) y `data/processed/train/ayuntamiento/02-panel_distrito_hora.csv` (CSV UTF-8, separador `;`). El CSV muestra la hora local con offset y representa los nulos con campos vacíos. Una fila por código de distrito e instante horario. Incluye los 21 distritos y todas las horas físicas entre el 1 de enero de 2019 a las 00:00 y el 1 de septiembre de 2026 a las 00:00, con límite final excluido y horario de Madrid.
 
 | Columna | Tipo de Spark | Significado |
 |---|---|---|
@@ -69,7 +69,7 @@ Fuentes y condiciones de reutilización. [Catálogo municipal de datos horarios]
 
 ## Salidas incrementales de la reproducción
 
-El paso 05 usa `data/processed/05-streaming/AAAA-MM-DD/` por defecto. Cada ejecución guarda en su directorio un manifiesto versión 2 con fecha, ruta del panel y huella SHA-256 del modelo y sus métricas y archivos JSON publicados mediante renombrado atómico. Cada archivo horario contiene 21 filas ordenadas por distrito. La clave es `cod_distrito` + `hora`. Los instantes `hora`, `emision` y `revelacion` se expresan en segundos Unix. Para mostrarlos se usa Europe/Madrid.
+El paso 05 usa `data/processed/streaming/ayuntamiento/05-streaming/AAAA-MM-DD/` por defecto. Cada ejecución guarda en su directorio un manifiesto versión 2 con fecha, ruta del panel y huella SHA-256 del modelo y sus métricas y archivos JSON publicados mediante renombrado atómico. Cada archivo horario contiene 21 filas ordenadas por distrito. La clave es `cod_distrito` + `hora`. Los instantes `hora`, `emision` y `revelacion` se expresan en segundos Unix. Para mostrarlos se usa Europe/Madrid.
 
 | Salida | Uso en la aplicación |
 |---|---|
@@ -79,3 +79,19 @@ El paso 05 usa `data/processed/05-streaming/AAAA-MM-DD/` por defecto. Cada ejecu
 | `evaluacion.json` | Conciliación por clave, métricas, explicaciones breves y alcance de la evaluación, disponibles al ejecutar `validar` tras cerrar el día. |
 
 Los eventos procesados incluyen mensajes de calendario, grupos positivos de accidentes y marcadores de cierre. Cada grupo transporta el número de accidentes del distrito en esa hora. La fuente conserva la granularidad horaria original del panel. Los directorios de entrada y de checkpoint pertenecen a Spark y al productor. La aplicación puede consumir únicamente las salidas publicadas.
+
+## Rama alternativa: AEMET climatología diaria
+
+**Fuentes nuevas.** `data/aemet/01-estaciones/` conserva el inventario climatológico AEMET, los polígonos oficiales de los 21 distritos en EPSG:4326 y `estaciones_madrid.csv`. Se selecciona por contención geográfica en el municipio de Madrid. `data/aemet/02-diarios/` conserva los bloques mensuales y sus metadatos originales, `diarios_estacion.csv` y la cobertura por estación. Estas descargas locales están ignoradas por Git; no reemplazan `data/meteorologia/` ni `data/estaciones/`.
+
+**Periodo.** Solicitud 2019–2026, con fin efectivo limitado al día de ejecución menos cuatro días. La instantánea queda congelada para reanudarla. El inventario y la ubicación son los disponibles en la consulta, no un historial de traslados; la exhaustividad de estaciones cerradas o series no publicadas no se puede asegurar. AEMET OpenData solo entrega sus series climatológicas disponibles y validadas.
+
+**Datos derivados.** `data/processed/train/aemet/02-aemet_diario/` contiene accidentes enriquecidos (una fila por expediente, sin exportar su clave), meteorología distrito-día, un panel distrito-día en Parquet/CSV y `calidad.json`. El panel cubre únicamente el periodo declarado de accidentes (por defecto 2019-01-01 a 2026-08-31). Las casillas sin registro se etiquetan como cero; las estaciones ausentes no generan valores meteorológicos cero. La unión de accidentes es izquierda y conserva también los expedientes sin distrito asignable.
+
+**Variables.** Se conservan todos los campos crudos publicados. El agregado incorpora `aemet_<campo>_diaria` para `tmed`, `tmin`, `tmax` (°C), `prec` (mm), `velmedia`, `racha` (m/s), `sol` (h), `hrmedia`, `hrmin`, `hrmax` (%) y `presmax`, `presmin` (hPa). Se usa la media entre estaciones del mismo distrito para cada campo y se publica su soporte `n_aemet_<campo>_diaria`. El agregado de un extremo diario es la media de extremos de las estaciones. No se suman precipitaciones entre estaciones ni se asignan estaciones de otros municipios.
+
+**Códigos y tiempos.** Se normaliza la coma decimal. `Ip` (<0,1 mm) y `Acum` se conservan como indicadores y nulos numéricos, sin imputarlos a cero. Se une por la fecha civil del accidente en Europe/Madrid y la etiqueta de fecha AEMET: no se identifica silenciosamente con un intervalo de 24 horas local. En particular `prec` es de 07 a 07. Es un dataset retrospectivo diario; no añade meteorología observada futura a los modelos horarios existentes.
+
+**Estado real.** Inventario AEMET real de 926 estaciones leído y clasificado con los 21 polígonos oficiales: cinco estaciones dentro de Madrid, en los distritos 3, 8, 9, 10 y 21. Catálogo guardado en `data/aemet/01-estaciones/`. Sus metadatos descriptivos constan como pendientes; los datos de estaciones originales se conservan. Se aceptan longitudes DDMMSSW y DDDMMSSW de la fuente. La descarga real reúne 13.822 filas estación-día y el panel diario local contiene 58.800 casillas. [Comandos y límites](user_guide.md#subfases-011-012-y-021--dataset-alternativo-aemet-diario) · [API oficial](https://opendata.aemet.es/dist/) · [Metadatos](https://opendata.aemet.es/opendata/sh/b3aa9d28).
+
+**Panel horario AEMET.** La subfase 02.3 utiliza los CSV originales del catálogo y los diarios. El resultado vigente es `data/processed/train/aemet/02.3-aemet_horario/`, con 350.640 filas de los años completos 2019–2026 en Retiro, Fuencarral-El Pardo, Moncloa-Aravaca, Latina y Barajas. Conserva los campos AEMET y las claves de la cuadrícula. `pintMax` se reconstruye en tres franjas 50 % / 100 % / 50 % alrededor de `horaPIntMax`, interpretada en UTC. Se asume cero fuera de los episodios y cuando faltan hora o mediciones. Los demás campos diarios conservan valores y códigos originales, repetidos por fecha local. El informe externo registra los supuestos y la cobertura. Las etiquetas de accidentes se unen internamente durante el entrenamiento, dentro de su cobertura disponible. [Ejecución y reglas](user_guide.md#subfase-023--panel-horario-aemet-de-años-completos)

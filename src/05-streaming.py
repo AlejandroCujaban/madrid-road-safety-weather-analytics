@@ -12,14 +12,14 @@ from pyspark.sql import SparkSession, functions as F
 
 from baseline_metrics import evaluate
 from baseline_report import metric_definitions
-from importlib import import_module
+from script_modules import load_script
 
-panel_builder = import_module("02-build_district_hour_panel")
+panel_builder = load_script("02.1-build_district_hour_panel")
 ZONE = panel_builder.ZONE
 PANEL = panel_builder.OUTPUT
-from replay_stream import ARTIFACT, publish, save_json, start_queries
-baseline = import_module("03-train_baseline")
-PROCESSED = baseline.PROCESSED
+from replay_stream import ARTIFACT, publish, save_json, save_csv, start_queries
+baseline = load_script("03.1-train_ayuntamiento_lr_calendario")
+from project_paths import STREAMING as PROCESSED
 ROOT = baseline.ROOT
 
 
@@ -67,6 +67,7 @@ def reveal(panel, hour, districts):
 
 def deliver(root, source, hour, events, query):
     publish(root / source / f"{hour}.json", "".join(json.dumps(row) + "\n" for row in events))
+    save_csv(root / 'csv' / source / f'{hour}.csv', events)
     query.processAllAvailable()
 
 
@@ -214,13 +215,13 @@ def validate(spark, root, hours, districts):
 
 # ==============================================================================
 # PASO 7: Comprobar panel y modelo antes de crear una ejecución
-# QUÉ: Exigir el panel y GBT_A del paso 04.4 con sus metadatos temporales.
+# QUÉ: Exigir el panel y GBT_A del paso 03.4 con sus metadatos temporales.
 # POR QUÉ: Un requisito ausente no debe dejar una carpeta de streaming vacía.
 # ==============================================================================
 def check_inputs():
     for path in (PANEL, ARTIFACT / "GBT_A" / "metadata", ARTIFACT / "metricas.json"):
         if not path.exists():
-            raise ValueError(f"Falta {path}. Ejecuta los pasos 02 y 04.4 antes del streaming.")
+            raise ValueError(f"Falta {path}. Ejecuta los pasos 02 y 03.4 antes del streaming.")
     metrics = json.loads((ARTIFACT / "metricas.json").read_text(encoding="utf-8"))
     if (metrics.get("modelo") != "GBT_A" or metrics.get("con_meteorologia") is not False
             or metrics.get("anios_entrenamiento") != list(range(2019, 2025))

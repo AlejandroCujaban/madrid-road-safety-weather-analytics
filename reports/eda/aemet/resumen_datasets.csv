@@ -1,0 +1,6 @@
+dataset;registros;unidad;archivos;lluvia;sin_lluvia;lluvia_sin_identificar;trazas;sol_positivo;sol_cero;sol_sin_identificar
+AEMET · diarios originales;13822;Estación × día;data/aemet/02-diarios/diarios_estacion.csv;3550;10061;211;249;5319;301;8202
+AEMET · meteorología diaria;13822;Distrito × día con registro AEMET;data/processed/train/aemet/02-aemet_diario/meteorologia_distrito_dia.csv;3550;10061;211;249;5319;301;8202
+AEMET · accidentes;151716;Accidente consolidado con contexto diario;data/processed/train/aemet/02-aemet_diario/accidentes_aemet_diario.csv;8746;23327;119643;376;9517;559;141640
+AEMET · panel diario;58800;Distrito × día de los 21 distritos;data/processed/train/aemet/02-aemet_diario/panel_distrito_dia.csv;3456;9765;45579;247;5164;294;53342
+AEMET · panel horario;350640;Distrito × hora de los cinco distritos AEMET;data/processed/train/aemet/02.3-aemet_horario/panel_distrito_hora.csv;7160;343480;0;0;127655;7225;215760

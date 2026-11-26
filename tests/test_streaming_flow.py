@@ -10,11 +10,11 @@ from unittest.mock import patch
 from pyspark.ml import Pipeline
 from pyspark.sql import SparkSession
 
-from model_scripts import load_script
+from script_modules import load_script
 import replay_stream
 
 replay = import_module("05-streaming")
-gbt = load_script("04.4-train_gbt_a")
+gbt = load_script("03.4-train_ayuntamiento_gbt_calendario")
 
 
 # ==============================================================================
@@ -62,7 +62,7 @@ class StreamingFlowTest(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             missing = Path(tmp) / "no_existe"
             with patch.object(replay, "PANEL", missing):
-                with self.assertRaisesRegex(ValueError, "04.4"):
+                with self.assertRaisesRegex(ValueError, "03.4"):
                     replay.check_inputs()
             self.assertFalse(missing.exists())
 
@@ -93,6 +93,9 @@ class StreamingFlowTest(unittest.TestCase):
                 self.assertEqual(query_id, (root / "checkpoint_calendario/metadata").read_bytes())
                 replay.validate(self.spark, root, hours, [1, 2])
                 result = json.loads((root / "evaluacion.json").read_text())
+                self.assertTrue((root / 'evaluacion.csv').is_file())
+                self.assertTrue((root / 'predicciones' / f'{hours[0]}.csv').is_file())
+                self.assertTrue((root / 'cerradas' / f'{hours[0]}.csv').is_file())
                 self.assertEqual((result["franjas"], result["accidentes"], result["diferencias_batch"]), (4, 3, 0))
                 self.assertIn("PR-AUC", result["explicaciones"]["pr_auc"])
                 (artifact / "metricas.json").write_text((artifact / "metricas.json").read_text() + "\n")

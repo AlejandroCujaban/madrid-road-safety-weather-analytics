@@ -1,0 +1,71 @@
+{
+  "fuente": "aemet",
+  "reglas": "Cada recuento utiliza la unidad de fila indicada. Las tablas derivadas comparten registros de origen. Lluvia y sol se cuentan independientemente y pueden coincidir. El valor cero solar puede corresponder a noche o a ausencia de insolación registrada. Lluvia significa precipitación positiva o traza Ip; Acum y valores ausentes o negativos quedan sin identificar cuando falta evidencia positiva. El panel horario usa pintMax reconstruido y sus ceros incluyen los supuestos acordados. Sol positivo indica insolación diaria mayor que cero. Ese valor se repite como contexto del día en filas horarias o de accidentes.",
+  "datasets": [
+    {
+      "dataset": "AEMET · diarios originales",
+      "registros": 13822,
+      "unidad": "Estación × día",
+      "archivos": "data/aemet/02-diarios/diarios_estacion.csv",
+      "lluvia": 3550,
+      "sin_lluvia": 10061,
+      "lluvia_sin_identificar": 211,
+      "trazas": 249,
+      "sol_positivo": 5319,
+      "sol_cero": 301,
+      "sol_sin_identificar": 8202
+    },
+    {
+      "dataset": "AEMET · meteorología diaria",
+      "registros": 13822,
+      "unidad": "Distrito × día con registro AEMET",
+      "archivos": "data/processed/train/aemet/02-aemet_diario/meteorologia_distrito_dia.csv",
+      "lluvia": 3550,
+      "sin_lluvia": 10061,
+      "lluvia_sin_identificar": 211,
+      "trazas": 249,
+      "sol_positivo": 5319,
+      "sol_cero": 301,
+      "sol_sin_identificar": 8202
+    },
+    {
+      "dataset": "AEMET · accidentes",
+      "registros": 151716,
+      "unidad": "Accidente consolidado con contexto diario",
+      "archivos": "data/processed/train/aemet/02-aemet_diario/accidentes_aemet_diario.csv",
+      "lluvia": 8746,
+      "sin_lluvia": 23327,
+      "lluvia_sin_identificar": 119643,
+      "trazas": 376,
+      "sol_positivo": 9517,
+      "sol_cero": 559,
+      "sol_sin_identificar": 141640
+    },
+    {
+      "dataset": "AEMET · panel diario",
+      "registros": 58800,
+      "unidad": "Distrito × día de los 21 distritos",
+      "archivos": "data/processed/train/aemet/02-aemet_diario/panel_distrito_dia.csv",
+      "lluvia": 3456,
+      "sin_lluvia": 9765,
+      "lluvia_sin_identificar": 45579,
+      "trazas": 247,
+      "sol_positivo": 5164,
+      "sol_cero": 294,
+      "sol_sin_identificar": 53342
+    },
+    {
+      "dataset": "AEMET · panel horario",
+      "registros": 350640,
+      "unidad": "Distrito × hora de los cinco distritos AEMET",
+      "archivos": "data/processed/train/aemet/02.3-aemet_horario/panel_distrito_hora.csv",
+      "lluvia": 7160,
+      "sin_lluvia": 343480,
+      "lluvia_sin_identificar": 0,
+      "trazas": 0,
+      "sol_positivo": 127655,
+      "sol_cero": 7225,
+      "sol_sin_identificar": 215760
+    }
+  ]
+}

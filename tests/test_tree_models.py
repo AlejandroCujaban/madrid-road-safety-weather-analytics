@@ -9,16 +9,15 @@ from pyspark.ml import Pipeline, PipelineModel
 from pyspark.sql import SparkSession, functions as F
 
 from test_baseline import make_panel
-from importlib import import_module
+from script_modules import load_script
 
-baseline = import_module("03-train_baseline")
+baseline = load_script("03.1-train_ayuntamiento_lr_calendario")
 FEATURES = baseline.FEATURES
 split_panel = baseline.split_panel
-from model_scripts import load_script
 from weather_features import BOUNDS
 
 MODELS = [load_script(name) for name in (
-    "04.2-train_rf_a", "04.3-train_rf_b", "04.4-train_gbt_a", "04.5-train_gbt_b")]
+    "03.3-train_ayuntamiento_rf_calendario", "04.3-train_ayuntamiento_rf_meteo", "03.4-train_ayuntamiento_gbt_calendario", "04.5-train_ayuntamiento_gbt_meteo")]
 metrics = MODELS[0].metrics
 verify_sample = MODELS[0].verify_sample
 
@@ -138,7 +137,7 @@ class TreeTest(unittest.TestCase):
     def prepare_references(self, root):
         self.panel.write.parquet(str(root / "02-panel_distrito_hora"))
         previous = root / "04.1-modelo_meteorologico"
-        base = root / "03-modelo_base"
+        base = root / "03.1-ayuntamiento_lr_calendario"
         base.mkdir()
         scored = self.valid.select("cod_distrito", "fecha_hora", "label")
         stored = {"umbral": 1/3}
@@ -147,6 +146,7 @@ class TreeTest(unittest.TestCase):
             scored = scored.withColumn(f"prediccion_{name}", F.lit(0))
             stored[name] = metrics(scored, name)
         scored.write.parquet(str(previous / "predicciones_2025"))
+        scored.drop("probabilidad_meteorologica", "prediccion_meteorologica").write.parquet(str(base / "predicciones_2025"))
         for directory in (base, previous):
             (directory / "metricas.json").write_text(json.dumps(stored))
 
@@ -169,3 +169,5 @@ class TreeTest(unittest.TestCase):
             self.assertIn("logistica", report["resumen_validacion"]["diferencias_modelo_menos_referencia"])
             self.assertEqual(self.spark.read.parquet(str(output / "predicciones_2025")).count(), 3)
             self.assertTrue((output / module.NAME).is_dir())
+            self.assertTrue((output / 'predicciones_2025.csv').is_file())
+            self.assertTrue((output / 'metricas.csv').is_file())

@@ -4,15 +4,14 @@ import unittest
 from pyspark.sql import SparkSession, functions as F
 
 from test_baseline import make_panel
-from importlib import import_module
+from script_modules import load_script
 
-baseline = import_module("03-train_baseline")
+baseline = load_script("03.1-train_ayuntamiento_lr_calendario")
 KEYS = baseline.KEYS
 fit_model = baseline.fit_model
 split_panel = baseline.split_panel
-from model_scripts import load_script
 
-meteorology = load_script("04.1-train_weather")
+meteorology = load_script("04.1-train_ayuntamiento_lr_meteo")
 BOUNDS = meteorology.BOUNDS
 paired_predictions = meteorology.paired_predictions
 weather_stages = meteorology.weather_stages

@@ -1,18 +1,24 @@
 """Consumidores Structured Streaming y salidas por hora para el mapa y la evaluación."""
 import json
+import csv
+from io import StringIO
+from output_formats import report_fields
 
 from pyspark.ml import PipelineModel
 from pyspark.ml.functions import vector_to_array
 from pyspark.sql import functions as F
 
-from importlib import import_module
+from script_modules import load_script
 
-with_calendar = import_module("02-build_district_hour_panel").with_calendar
-baseline = import_module("03-train_baseline")
+with_calendar = load_script("02.1-build_district_hour_panel").with_calendar
+baseline = load_script("03.1-train_ayuntamiento_lr_calendario")
 FEATURES = baseline.FEATURES
 PROCESSED = baseline.PROCESSED
 
-ARTIFACT = PROCESSED / "04.4-gbt_a"
+ARTIFACT = PROCESSED / "03.4-ayuntamiento_gbt_calendario"
+# Permite reanudar una demostración creada con la numeración anterior.
+if not ARTIFACT.exists() and (PROCESSED / "04.4-gbt_a").exists():
+    ARTIFACT = PROCESSED / "04.4-gbt_a"
 CALENDAR = "hora long, cod_distrito int"
 OBSERVED = CALENDAR + ", llegada long, tipo string, cantidad int"
 
@@ -35,6 +41,25 @@ def publish(path, content, replace=False):
 
 def save_json(path, value, replace=False):
     publish(path, json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n", replace)
+    save_csv(path.with_suffix('.csv'), value, replace)
+
+
+# ==============================================================================
+# PASO 1.1: Publicar la vista CSV de cada micro-lote o informe
+# QUÉ: Exportar filas horarias con cabecera e informes con campos y valores.
+# POR QUÉ: La repetición de un lote debe conservar también su CSV de consulta.
+# ==============================================================================
+def save_csv(path, value, replace=False):
+    stream = StringIO(newline='')
+    if isinstance(value, list) and value:
+        writer = csv.DictWriter(stream, fieldnames=sorted(value[0]), delimiter=';', lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(value)
+    else:
+        writer = csv.writer(stream, delimiter=';', lineterminator='\n')
+        writer.writerow(['campo', 'valor'])
+        writer.writerows(report_fields(value))
+    publish(path, stream.getvalue(), replace)
 
 
 # ==============================================================================

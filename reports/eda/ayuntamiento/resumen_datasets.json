@@ -1,0 +1,44 @@
+{
+  "fuente": "ayuntamiento",
+  "reglas": "Cada recuento utiliza la unidad de fila indicada. Las tablas derivadas comparten registros de origen. Lluvia y sol se cuentan independientemente y pueden coincidir. El valor cero solar puede corresponder a noche o a ausencia de insolación registrada. La precipitación positiva indica lluvia y el cero indica ausencia de lluvia. Las ausencias o valores negativos quedan sin identificar. Sol positivo significa radiación solar mayor que cero. Las fuentes originales tienen otra granularidad y su clasificación meteorológica por fila aparece como No aplica.",
+  "datasets": [
+    {
+      "dataset": "Accidentes originales",
+      "registros": 355639,
+      "unidad": "Persona implicada en un accidente",
+      "archivos": "data/accidentes/accidentes-2019.csv | data/accidentes/accidentes-2020.csv | data/accidentes/accidentes-2021.csv | data/accidentes/accidentes-2022.csv | data/accidentes/accidentes-2023.csv | data/accidentes/accidentes-2024.csv | data/accidentes/accidentes-2025.csv | data/accidentes/accidentes-2026.csv"
+    },
+    {
+      "dataset": "Meteorología municipal original",
+      "registros": 238459,
+      "unidad": "Estación × magnitud × día, con hasta 24 mediciones",
+      "archivos": "data/meteorologia/300352-0-meteorologicos-horarios-csv.csv | data/meteorologia/300352-1-meteorologicos-horarios-csv.csv | data/meteorologia/300352-105-meteorologicos-horarios-csv.csv | data/meteorologia/300352-106-meteorologicos-horarios-csv.csv | data/meteorologia/300352-107-meteorologicos-horarios-csv.csv | data/meteorologia/300352-113-meteorologicos-horarios-csv.csv | data/meteorologia/300352-114-meteorologicos-horarios-csv.csv | data/meteorologia/300352-115-meteorologicos-horarios-csv.csv | data/meteorologia/300352-116-meteorologicos-horarios-csv.csv | data/meteorologia/300352-12-meteorologicos-horarios-csv.csv | data/meteorologia/300352-124-meteorologicos-horarios-csv.csv | data/meteorologia/300352-125-meteorologicos-horarios-csv.csv | data/meteorologia/300352-13-meteorologicos-horarios-csv.csv | data/meteorologia/300352-131-meteorologicos-horarios-csv.csv | data/meteorologia/300352-134-meteorologicos-horarios-csv.csv | data/meteorologia/300352-135-meteorologicos-horarios-csv.csv | data/meteorologia/300352-14-meteorologicos-horarios-csv.csv | data/meteorologia/300352-142-meteorologicos-horarios-csv.csv | data/meteorologia/300352-143-meteorologicos-horarios-csv.csv | data/meteorologia/300352-144-meteorologicos-horarios-csv.csv | data/meteorologia/300352-146-meteorologicos-horarios-csv.csv | data/meteorologia/300352-152-meteorologicos-horarios-csv.csv | data/meteorologia/300352-155-meteorologicos-horarios-csv.csv | data/meteorologia/300352-156-meteorologicos-horarios-csv.csv | data/meteorologia/300352-158-meteorologicos-horarios-csv.csv | data/meteorologia/300352-160-meteorologicos-horarios-csv.csv | data/meteorologia/300352-164-meteorologicos-horarios-csv.csv | data/meteorologia/300352-166-meteorologicos-horarios-csv.csv | data/meteorologia/300352-168-meteorologicos-horarios-csv.csv | data/meteorologia/300352-170-meteorologicos-horarios-csv.csv | data/meteorologia/300352-175-meteorologicos-horarios-csv.csv | data/meteorologia/300352-180-meteorologicos-horarios-csv.csv | data/meteorologia/300352-183-meteorologicos-horarios-csv.csv | data/meteorologia/300352-184-meteorologicos-horarios-csv.csv | data/meteorologia/300352-189-meteorologicos-horarios-csv.csv | data/meteorologia/300352-191-meteorologicos-horarios-csv.csv | data/meteorologia/300352-196-meteorologicos-horarios-csv.csv | data/meteorologia/300352-198-meteorologicos-horarios-csv.csv | data/meteorologia/300352-2-meteorologicos-horarios-csv.csv | data/meteorologia/300352-202-meteorologicos-horarios-csv.csv | data/meteorologia/300352-204-meteorologicos-horarios-csv.csv | data/meteorologia/300352-207-meteorologicos-horarios-csv.csv | data/meteorologia/300352-24-meteorologicos-horarios-csv.csv | data/meteorologia/300352-25-meteorologicos-horarios-csv.csv | data/meteorologia/300352-26-meteorologicos-horarios-csv.csv | data/meteorologia/300352-27-meteorologicos-horarios-csv.csv | data/meteorologia/300352-3-meteorologicos-horarios-csv.csv | data/meteorologia/300352-37-meteorologicos-horarios-csv.csv | data/meteorologia/300352-38-meteorologicos-horarios-csv.csv | data/meteorologia/300352-39-meteorologicos-horarios-csv.csv | data/meteorologia/300352-4-meteorologicos-horarios-csv.csv | data/meteorologia/300352-46-meteorologicos-horarios-csv.csv | data/meteorologia/300352-47-meteorologicos-horarios-csv.csv | data/meteorologia/300352-48-meteorologicos-horarios-csv.csv | data/meteorologia/300352-57-meteorologicos-horarios-csv.csv | data/meteorologia/300352-58-meteorologicos-horarios-csv.csv | data/meteorologia/300352-59-meteorologicos-horarios-csv.csv | data/meteorologia/300352-66-meteorologicos-horarios-csv.csv | data/meteorologia/300352-67-meteorologicos-horarios-csv.csv | data/meteorologia/300352-76-meteorologicos-horarios-csv.csv | data/meteorologia/300352-77-meteorologicos-horarios-csv.csv | data/meteorologia/300352-78-meteorologicos-horarios-csv.csv | data/meteorologia/300352-86-meteorologicos-horarios-csv.csv | data/meteorologia/300352-87-meteorologicos-horarios-csv.csv | data/meteorologia/300352-88-meteorologicos-horarios-csv.csv | data/meteorologia/300352-89-meteorologicos-horarios-csv.csv | data/meteorologia/300352-95-meteorologicos-horarios-csv.csv | data/meteorologia/300352-96-meteorologicos-horarios-csv.csv | data/meteorologia/300352-97-meteorologicos-horarios-csv.csv"
+    },
+    {
+      "dataset": "Ayuntamiento · accidentes",
+      "registros": 151716,
+      "unidad": "Accidente consolidado",
+      "archivos": "data/processed/train/ayuntamiento/01-accidentes_meteorologia_ayuntamiento.csv",
+      "lluvia": 3158,
+      "sin_lluvia": 42585,
+      "lluvia_sin_identificar": 105973,
+      "trazas": 0,
+      "sol_positivo": 31754,
+      "sol_cero": 3902,
+      "sol_sin_identificar": 116060
+    },
+    {
+      "dataset": "Ayuntamiento · panel horario",
+      "registros": 1411179,
+      "unidad": "Distrito × hora",
+      "archivos": "data/processed/train/ayuntamiento/02-panel_distrito_hora.csv",
+      "lluvia": 25265,
+      "sin_lluvia": 471111,
+      "lluvia_sin_identificar": 914803,
+      "trazas": 0,
+      "sol_positivo": 345794,
+      "sol_cero": 81409,
+      "sol_sin_identificar": 983976
+    }
+  ]
+}

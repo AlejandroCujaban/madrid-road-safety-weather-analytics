@@ -5,11 +5,11 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from importlib import import_module
+from script_modules import load_script
 
 from pyspark.sql import SparkSession
 
-baseline = import_module("03-train_baseline")
+baseline = load_script("03.1-train_ayuntamiento_lr_calendario")
 FEATURES = baseline.FEATURES
 run_baseline = baseline.run_baseline
 split_panel = baseline.split_panel
@@ -67,6 +67,8 @@ class BaselineTest(unittest.TestCase):
             run_baseline(panel, output)
             self.assertTrue((output / "modelo").is_dir())
             self.assertTrue((output / "frecuencias_historicas").is_dir())
+            for name in ('frecuencias_historicas.csv', 'predicciones_2025.csv', 'metricas.csv'):
+                self.assertTrue((output / name).is_file())
             predictions = self.spark.read.parquet(str(output / "predicciones_2025"))
             self.assertEqual(predictions.count(), 3)
             self.assertEqual(predictions.select("cod_distrito", "fecha_hora").distinct().count(), 3)

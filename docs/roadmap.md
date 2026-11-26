@@ -16,7 +16,19 @@ El proyecto permitirá a un analista de movilidad y seguridad vial del Ayuntamie
 - [x] Incorporar meteorología de la fuente independiente a franjas con y sin accidentes, preservando la diferencia entre medición ausente y valor observado cero.
 - [x] Guardar el panel en Parquet y CSV y validar el esquema, las claves, los recuentos, la etiqueta y la cobertura meteorológica.
 
-**Panel verificado.** 1.411.179 observaciones en 21 distritos, 138.954 positivas, 1.272.225 negativas, 151.712 accidentes contabilizados y 918.640 observaciones con alguna medición meteorológica. Se usan las copias locales y se toma como base la consolidación existente. Reabrir duplicados o la revisión de datos solo ante un fallo concreto. [Catálogo de datos](dataset.md) · [Validación del panel](../reports/CUMPLIMIENTO_REQUISITOS.md#qué-existe-y-qué-se-pudo-verificar)
+**Panel verificado.** 1.411.179 observaciones en 21 distritos, 138.954 positivas, 1.272.225 negativas, 151.712 accidentes contabilizados y 918.640 observaciones con alguna medición meteorológica. Se usan las copias locales y se toma como base la consolidación existente. Reabrir duplicados o la revisión de datos solo ante un fallo concreto. [Catálogo de datos](dataset.md) · [Validación del panel](../reports/eda/ayuntamiento/eda.html)
+
+### Rama opcional de preparación: AEMET diario
+
+- [x] Implementar 01.2 para seleccionar estaciones del municipio con polígonos oficiales y auditar distritos sin estación.
+- [x] Implementar 01.3 para descargar por bloques mensuales los diarios 2019–2026 disponibles, con reanudación y metadatos.
+- [x] Implementar 02.2 para crear accidentes enriquecidos y panel distrito-día alternativos, conservando el pipeline horario actual.
+- [x] Obtener la descarga real y generar el panel diario de 02.2.
+- [x] Preparar 02.3 con todos los años completos de los cinco distritos con estación y reconstruir la lluvia alrededor del pico UTC con los supuestos acordados.
+- [x] Comparar la regresión base por estación (03.2) con las regresiones meteorológicas y el bosque aleatorio AEMET (04.2, 04.4 y 04.6) con las mismas horas de validación.
+- [ ] Revisar la equivalencia temporal de los diarios (especialmente precipitación de 07 a 07) antes de definir un experimento de modelado diario.
+
+Esta rama no cambia la granularidad ni los modelos de las fases siguientes. [Guía de AEMET](user_guide.md).
 
 ## Fase 2 — Spark ML: modelo base
 
@@ -37,11 +49,11 @@ El proyecto permitirá a un analista de movilidad y seguridad vial del Ayuntamie
 - [x] Documentar el experimento retrospectivo con meteorología observada durante la hora. Para la predicción anticipada, usar solo mediciones previas o pronósticos disponibles al emitirla y presentar ambos tipos de resultado como tales.
 - [x] Probar el tratamiento de nulos, ceros y anomalías, la disponibilidad temporal de las variables y la equivalencia de las muestras de evaluación.
 
-**Validación 2025.** Comparación sobre las mismas 183.960 casillas, al umbral fijado en fase 2. [Tabla de resultados](../reports/comparacion_meteorologia_2025.md)
+**Validación 2025.** Comparación sobre las mismas 183.960 casillas, al umbral fijado en fase 2. [Tabla de resultados](../reports/comparacion_entrenamientos.csv)
 
 **Dependencia.** Reutiliza el panel y el esquema de evaluación del modelo base.
 
-- [x] Comparar RF y GBT con y sin meteorología mediante selección temporal en 2024 y evaluación emparejada de siete modelos en 2025. [Resultados y recomendación](../reports/comparacion_arboles_2025.md)
+- [x] Comparar RF y GBT con y sin meteorología mediante selección temporal en 2024 y evaluación emparejada de siete modelos en 2025. [Resultados y recomendación](../reports/comparacion_entrenamientos.csv)
 
 ## Fase 4 — Structured Streaming
 
@@ -57,7 +69,7 @@ El proyecto permitirá a un analista de movilidad y seguridad vial del Ayuntamie
 
 ## Fase 5 — Dashboard con Plotly Dash
 
-- [x] Disponer de un EDA V2 interactivo con Plotly como base de reutilización. [Código](../src/eda.py) · [HTML](../reports/eda/eda_v2.html)
+- [x] Disponer de dos EDA independientes con Plotly. [Ayuntamiento](../reports/eda/ayuntamiento/eda.html) · [AEMET](../reports/eda/aemet/eda.html) · [Código Ayuntamiento](../src/eda_ayuntamiento.py) · [Código AEMET](../src/eda_aemet.py)
 - [ ] Crear la aplicación Dash con una estructura sencilla. Revisar y reutilizar agregaciones y figuras del EDA V2. Consumir agregaciones preparadas y resultados de Spark, evitando duplicar transformaciones o invocar Spark en cada callback.
 
 ### A — Calidad de estaciones meteorológicas
