@@ -11,6 +11,8 @@ Proyecto académico para estimar la probabilidad de que se registre al menos un 
 
 - **Rama opcional implementada.** Los pasos 01.2, 01.3 y 02.2 preparan un dataset diario independiente de AEMET, limitado a estaciones dentro del municipio de Madrid. 02.3 prepara todas las horas de 2019–2026 para los cinco distritos cubiertos y reconstruye la lluvia durante tres franjas alrededor del pico UTC. Conserva los campos de fuente y documenta los supuestos en calidad.csv y calidad.json. 03.2 entrena la base por estación y 04.2, 04.4 y 04.6 entrenan con meteorología AEMET. [Guía de ejecución](docs/user_guide.md).
 
+- **Implementado.** Modelos de recuento (pasos 03.5, 03.6 y 04.7–04.10) que predicen cuántos accidentes habrá por distrito y día o por distrito y hora, con y sin meteorología municipal o AEMET. Usan el mismo panel 02.1; los horarios se comparan con los clasificadores convirtiendo la tasa predicha en P(≥1 accidente). [Guía](docs/user_guide.md#modelos-de-recuento-de-las-fases-03-y-04)
+
 Cada entrenamiento de las fases 03 y 04 actualiza la tabla con su dataset, muestra y métricas de validación. [Comparación de entrenamientos](reports/comparacion_entrenamientos.csv)
 
 ## Estructura

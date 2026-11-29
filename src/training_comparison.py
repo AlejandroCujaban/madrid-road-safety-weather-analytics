@@ -28,6 +28,18 @@ MODELS = {
     'GBT_B': ('04.5', 'Gradient Boosted Trees', 'Distrito, calendario y clima horario'),
     'rf_estacion_meteo': ('04.6', 'Random Forest', 'Estación y clima diario'),
 }
+# Modelos de recuento (pasos 03.6, 04.9 y 04.10): la tasa λ se evalúa como P(≥1) = 1 − e^(−λ).
+COUNT_ALGORITHMS = {'LR': 'Regresión lineal (recuento)', 'GLM': 'GLM Poisson (recuento)',
+                    'DT': 'Árbol de decisión (recuento)', 'RF': 'Random Forest (recuento)',
+                    'GBT': 'Gradient Boosted Trees (recuento)'}
+COUNT_VARIANTS = {'A': ('03.6', 'Distrito, calendario e historial'),
+                  'B': ('04.9', 'Historial y clima horario municipal (misma hora)'),
+                  'C': ('04.9', 'Historial y clima horario municipal (hora anterior)'),
+                  'D': ('04.10', 'Historial y clima diario AEMET (mismo día)'),
+                  'E': ('04.10', 'Historial y clima diario AEMET (día anterior)')}
+for _code, _algorithm in COUNT_ALGORITHMS.items():
+    for _variant, (_step, _inputs) in COUNT_VARIANTS.items():
+        MODELS[f'{_code}_CONTEO_{_variant}'] = (_step, _algorithm, _inputs)
 MEASURES = ['pr_auc', 'brier', 'precision', 'recall', 'f1']
 FIELDS = ['posicion', 'paso', 'dataset', 'modelo', 'algoritmo', 'entradas', 'entrenamiento', 'validacion',
           'horas_validacion', 'horas_positivas', 'umbral', *MEASURES, 'panel', 'metricas', 'fecha_metricas_utc']
@@ -41,6 +53,11 @@ FIELDS = ['posicion', 'paso', 'dataset', 'modelo', 'algoritmo', 'entradas', 'ent
 def trained_scores(report):
     if 'modelos' in report and 'muestras' in report:
         return report['modelos'], AEMET
+    if 'modelos_conteo' in report:
+        return report['modelos_conteo'], MUNICIPAL
+    if report.get('nivel') in ('diario', 'horario'):
+        # Recuentos diarios o de un solo distrito: otra población, sin fila en la tabla.
+        return {}, MUNICIPAL
     name = report.get('modelo')
     if name == 'LR_METEO':
         return {name: report['meteorologica']}, MUNICIPAL
