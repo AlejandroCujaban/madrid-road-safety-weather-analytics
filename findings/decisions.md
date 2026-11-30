@@ -227,3 +227,45 @@ La tabla incorpora posicion como primera columna y se publica ordenada por PR-AU
 ### DEC-022 — Versionado de las fuentes locales AEMET
 
 El 26 de noviembre de 2026 el equipo solicita subir data/aemet al repositorio. Se retira su exclusión de .gitignore y se incorpora la instantánea local con 297 archivos de fuentes, catálogos, cachés y metadatos, unos 20 MB. El archivo mayor ocupa menos de 2 MB y se utiliza Git ordinario. La revisión de los archivos CSV, JSON y TXT no detectó credenciales incrustadas. El alcance acordado de la subida es la carpeta AEMET y los ajustes de configuración y documentación asociados.
+
+### DEC-023 — Integrar los modelos de recuento en la estructura por fases
+
+**Fecha:** 29 de noviembre de 2026.
+
+**Contexto:** En otra rama se habían entrenado modelos que predicen el número de accidentes por distrito y día y por distrito y hora, con meteorología municipal y AEMET, fuera de la estructura de scripts numerados y con su propia preparación de accidentes.
+
+**Decisión:** Reescribirlos como pasos 03.5, 03.6 y 04.7–04.10 con el formato de este archivo de instrucciones y sobre el panel `02-panel_distrito_hora`, sin modificar ni retirar ningún paso existente. El código compartido está en `count_calendar.py`, `count_panels.py`, `count_weather.py`, `count_training.py` y `count_experiments.py`. Se conservan del experimento original los cinco modelos y sus rejillas (regresión lineal, GLM de Poisson, árbol, random forest y GBT), las tres referencias, el historial de recuentos, los festivos de Madrid y la exclusión del periodo COVID (marzo de 2020 a junio de 2021) del entrenamiento.
+
+**Motivo:** Que recuentos y clasificadores usen los mismos accidentes, horas y años, y que el equipo pueda auditarlos con el mismo estilo.
+
+**Consecuencias:** Los periodos pasan a 2019–2024 / 2025 / 2026 también en los modelos diarios, que antes entrenaban hasta agosto de 2025. Sus cifras anteriores no son directamente comparables con las nuevas. La meteorología AEMET procede ahora de la salida del paso 02.2 (media de los distritos con estación) en lugar de una descarga propia.
+
+### DEC-024 — Comparar recuentos y clasificadores con la misma métrica
+
+**Fecha:** 29 de noviembre de 2026.
+
+**Decisión:** En los pasos horarios con los 21 distritos, convertir la tasa predicha λ en P(≥1 accidente) = 1 − e^(−λ), aplicar el umbral de prevalencia 2019–2024 del paso 03.1 y evaluar con `baseline_metrics.evaluate`. Registrar los cinco modelos de cada paso en la tabla comparativa como `LR|GLM|DT|RF|GBT_CONTEO_<variante>`, con A sin meteorología, B y C municipal de la misma hora o la anterior, y D y E AEMET del mismo día o el anterior. `training_comparison.py` reconoce estos nombres y el campo `modelos_conteo`, y omite los informes diarios o de un solo distrito.
+
+**Motivo:** Decidir con datos qué enfoque predice mejor en las mismas casillas de 2025. Un distrito-día casi siempre tiene algún accidente, y un solo distrito evalúa otra población, así que su PR-AUC no es comparable con el podio.
+
+**Consecuencias:** La conversión supone que los accidentes de una hora siguen una Poisson de media λ. La selección interna de cada paso de recuento sigue usando su propia métrica (devianza de Poisson en horas, MAE distrito-día en días), no PR-AUC.
+
+### DEC-025 — Meteorología de los recuentos horarios por estación más cercana
+
+**Fecha:** 29 de noviembre de 2026.
+
+**Decisión:** En 04.9, asignar a cada distrito, para cada magnitud, las tres estaciones municipales más cercanas a la mediana de las coordenadas de sus accidentes de 2019–2024, y tomar en cada hora el valor de la más cercana con dato válido. La hora anterior se obtiene con un retardo sobre el instante absoluto del panel. Las dos horas repetidas de octubre reciben la misma medición.
+
+**Motivo:** En el panel 02.1 solo los distritos con estación propia tienen meteorología (la precipitación falta en el 65 % de las filas). La estación más cercana cubre los 21 distritos.
+
+**Consecuencias:** Los valores son de una estación cercana, no del distrito. Las horas sin ninguna de las tres estaciones quedan imputadas y marcadas con `meteo_disponible = 0`.
+
+### DEC-026 — Resultados de la primera ejecución de los recuentos
+
+**Fecha:** 29 de noviembre de 2026.
+
+**Contexto:** Ejecución local de 03.5, 03.6, 04.7, 04.8 y 04.9 (desfases 0 y 1) y de 04.10, con los 21 distritos y con el distrito 13 (Puente de Vallecas), sobre el panel 02.1. En todos los pasos el GLM de Poisson fue el mejor modelo en validación.
+
+**Resultado:** En la tabla comparativa (183.960 horas de 2025, mismo umbral), GLM_CONTEO_B obtiene PR-AUC 0,2024 y Brier 0,09125, y GLM_CONTEO_A 0,2018 y 0,09127, frente a 0,1985 y 0,09161 de GBT_B. La ventaja procede probablemente del historial reciente de recuentos, que los clasificadores no usan. En recuento diario de ciudad en 2026, el error medio del GLM es 7,53 accidentes al día sin meteorología, 7,15 con la municipal del mismo día y 7,61 con la del día anterior (referencia de 28 días: 10,93). Sumando las predicciones horarias, el GLM horario baja a 6,63 sin meteorología y 6,54 con la de la misma hora. En el distrito 13 la meteorología apenas cambia el resultado (1,56–1,58 accidentes al día de error, referencia 1,67).
+
+**Consecuencias:** Las diferencias del podio son pequeñas y no tienen intervalos de confianza. La meteorología de la misma hora o día es retrospectiva. Usar un modelo de recuento en el paso 05 exigiría mantener el historial de recuentos en el flujo, y queda pendiente de decisión del equipo. Las suites se ejecutaron con PySpark 4.2.0, no con la versión 3.5.7 de requirements.txt: 51 de 53 pruebas pasan; las dos que fallan comparan rutas temporales `/var` y `/private/var` de macOS y fallan igual sin estos cambios.

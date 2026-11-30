@@ -13,3 +13,8 @@ reports/transcripcion_chat.*
 
 # Configuración local del IDE
 .idea/
+
+# Descarga AEMET propia en formato plano (duplica data/aemet/02-diarios/)
+/data/aemet/*.json
+# Modelos antiguos de la rama de recuento, sustituidos por data/processed/train/
+/models/

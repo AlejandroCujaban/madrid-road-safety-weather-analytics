@@ -8,8 +8,8 @@ Los datos preparados y los modelos se guardan en `data/processed/train/ayuntamie
 |---|---|---|
 | 01 · Fuentes y limpieza | `01.1-pipeline_accident_weather.py` | `01.2-prepare_aemet_stations.py`, después `01.3-download_aemet_daily.py` |
 | 02 · Paneles | `02.1-build_district_hour_panel.py` | `02.2-build_aemet_dataset.py`, después `02.3-build_aemet_hourly_panel.py` |
-| 03 · Referencias sin meteorología | `03.1-train_ayuntamiento_lr_calendario.py`, `03.3-train_ayuntamiento_rf_calendario.py`, `03.4-train_ayuntamiento_gbt_calendario.py` | `03.2-train_aemet_lr_estacion.py` |
-| 04 · Modelos meteorológicos | `04.1-train_ayuntamiento_lr_meteo.py`, `04.3-train_ayuntamiento_rf_meteo.py`, `04.5-train_ayuntamiento_gbt_meteo.py` | `04.2-train_aemet_lr_meteo.py`, `04.4-train_aemet_lr_estacion_meteo.py`, `04.6-train_aemet_rf_estacion_meteo.py` |
+| 03 · Referencias sin meteorología | `03.1-train_ayuntamiento_lr_calendario.py`, `03.3-train_ayuntamiento_rf_calendario.py`, `03.4-train_ayuntamiento_gbt_calendario.py`; recuentos: `03.5-train_ayuntamiento_conteo_diario.py`, `03.6-train_ayuntamiento_conteo_horario.py` | `03.2-train_aemet_lr_estacion.py` |
+| 04 · Modelos meteorológicos | `04.1-train_ayuntamiento_lr_meteo.py`, `04.3-train_ayuntamiento_rf_meteo.py`, `04.5-train_ayuntamiento_gbt_meteo.py`; recuentos: `04.7-train_ayuntamiento_conteo_diario_meteo.py`, `04.9-train_ayuntamiento_conteo_horario_meteo.py` | `04.2-train_aemet_lr_meteo.py`, `04.4-train_aemet_lr_estacion_meteo.py`, `04.6-train_aemet_rf_estacion_meteo.py`; recuentos: `04.8-train_aemet_conteo_diario_meteo.py`, `04.10-train_aemet_conteo_horario_meteo.py` |
 | 05 · Demostración histórica | `05-streaming.py` con el modelo GBT de calendario de 03.4 | — |
 
 Ejecuta los comandos desde la raíz con `.venv/bin/python src/NOMBRE_DEL_SCRIPT.py`. Activa previamente el entorno y usa Java 11 para Spark. Los árboles de fase 04 necesitan también los resultados de 04.1 para contrastar sus referencias.
@@ -263,6 +263,27 @@ PYTHONPATH=src:tests python -m unittest test_weather test_tree_models
 ```
 
 Validación local del 24 de noviembre de 2026: las diez pruebas de `PYTHONPATH=src:tests python -m unittest discover -s tests` pasaron, incluidas las de streaming. La suite sintética verifica la imputación meteorológica, la selección temporal, la recarga y la publicación independiente de RF_A, RF_B, GBT_A y GBT_B, incluido el rechazo de salidas existentes. Los resultados reales de entrenamientos anteriores están en la tabla comparativa. Las pruebas sintéticas comprueban el funcionamiento del código y sus salidas.
+
+## Modelos de recuento de las fases 03 y 04
+
+Estos pasos predicen **cuántos** accidentes habrá en un distrito durante un día o una hora, en lugar de si habrá alguno. Leen el panel `02-panel_distrito_hora` del paso 02.1, así que usan exactamente los mismos accidentes y horas que los clasificadores. Ejecútalos después de 02.1; 04.8 y 04.10 necesitan además 02.2.
+
+```bash
+python src/03.5-train_ayuntamiento_conteo_diario.py
+python src/03.6-train_ayuntamiento_conteo_horario.py
+python src/04.7-train_ayuntamiento_conteo_diario_meteo.py --desfase 0
+python src/04.8-train_aemet_conteo_diario_meteo.py --desfase 1
+python src/04.9-train_ayuntamiento_conteo_horario_meteo.py --desfase 0
+python src/04.10-train_aemet_conteo_horario_meteo.py --desfase 0 --distrito 13
+PYTHONPATH=src:tests python -m unittest test_count_models
+```
+
+- **Periodos.** Entrenamiento 2019–2024 sin marzo de 2020 a junio de 2021 (COVID), validación 2025 para elegir hiperparámetros y 2026 como evaluación final, que no interviene en ninguna elección.
+- **Variables.** Distrito, calendario local, festivos de Madrid, tendencia e historial de recuentos que termina en el día u hora anterior. Los pasos 04 añaden meteorología: `--desfase 0` usa la del mismo día u hora (retrospectiva, equivale a un pronóstico perfecto) y `--desfase 1` la del día u hora anterior (disponible al predecir).
+- **Meteorología.** 04.7 promedia las estaciones municipales de toda la ciudad por día. 04.9 asigna a cada distrito la estación municipal más cercana con dato en cada hora. 04.8 y 04.10 promedian el diario AEMET de los distritos con estación (salida de 02.2) y, en 04.10, aplican el valor del día a todas sus horas. Las ausencias se imputan con la mediana de entrenamiento y se marcan con `meteo_disponible`.
+- **Modelos.** Tres referencias sin modelo y cinco modelos de Spark ML: regresión lineal, GLM de Poisson, árbol, random forest y GBT. Los diarios se eligen por MAE distrito-día y los horarios por devianza de Poisson, porque con muchas horas a cero el MAE favorece predecir siempre 0.
+- **Salidas.** Cada paso escribe en `data/processed/train/ayuntamiento/` o `data/processed/train/aemet/` una carpeta con el mejor modelo recargable, `predicciones_2025.parquet/.csv` con todas las predicciones de validación, `ciudad_diaria_2026.csv` y `metricas.json/.csv`. `--distrito N` entrena un solo distrito y añade `-distrito_N` al nombre.
+- **Tabla comparativa.** Los pasos horarios con los 21 distritos (03.6, 04.9 y 04.10) añaden una fila por modelo, con nombres como `GLM_CONTEO_A`. La tasa λ se convierte en P(≥1 accidente) = 1 − e^(−λ) y se evalúa con el mismo umbral, PR-AUC y Brier que los clasificadores. Las letras indican la meteorología: A sin ella, B y C municipal de la misma hora o la anterior, D y E AEMET del mismo día o el anterior. Los recuentos diarios y los de un solo distrito no entran en la tabla porque evalúan otra población.
 
 ## Comparar el modelo meteorológico con las referencias de 2025
 
