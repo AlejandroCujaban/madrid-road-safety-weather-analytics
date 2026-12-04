@@ -14,7 +14,7 @@ from reading import read_csv
 from project_paths import AEMET_DAILY
 from output_formats import write_table_csv
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 # ==============================================================================

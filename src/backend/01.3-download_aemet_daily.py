@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 from aemet_http import aemet_product, api_key, fingerprint, save_json, validate_component, write_csv
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 # ==============================================================================

@@ -1,0 +1,10 @@
+DATOS DEL EQUIPO Y REPOSITORIO
+
+Proyecto: Predicción de accidentes y meteorología en Madrid
+
+Integrantes:
+- Oscar Alejandro Florez Cujaban.
+- Antonios Moumouris
+
+Repositorio GitHub:
+https://github.com/AlejandroCujaban/madrid-road-safety-weather-analytics

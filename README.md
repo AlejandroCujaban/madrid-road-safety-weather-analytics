@@ -4,10 +4,10 @@ Proyecto académico para estimar la probabilidad de que se registre al menos un 
 
 ## Funcionamiento y estado
 
-- **Implementado.** El pipeline batch de Python y PySpark consolida los accidentes y genera un CSV con meteorología por distrito y hora cuando hay mediciones. También existen un validador de cobertura del CSV y dos informes EDA independientes que se generan con `python src/eda_ayuntamiento.py` y `python src/eda_aemet.py`.
+- **Implementado.** El pipeline batch de Python y PySpark consolida los accidentes y genera un CSV con meteorología por distrito y hora cuando hay mediciones. También existen un validador de cobertura del CSV y dos informes EDA independientes que se generan con `python src/backend/eda_ayuntamiento.py` y `python src/backend/eda_aemet.py`.
 - **Implementado.** El panel distrito-hora incluye ceros cuando no haya accidentes registrados en el periodo analizado. El panel incorpora mediciones de la fuente meteorológica independiente incluso en horas sin accidentes.
 - **Implementado.** Spark ML compara una regresión de distrito y calendario, su variante meteorológica y una referencia de frecuencia histórica. Las observaciones de la propia hora sirven para un análisis retrospectivo. La predicción anticipada requiere información disponible al emitirla. [Comparación de 2025](reports/comparacion_entrenamientos.csv)
-- **Implementado y probado con datos sintéticos.** Structured Streaming reproduce datos históricos de 2026 con predicciones de GBT_A, checkpoints y evaluación. La ejecución manual del paso 05 con el artefacto actual queda pendiente. La partición prevista es 2019–2024 para entrenamiento, 2025 para validación y 2026 para demostración y evaluación final.
+- **Implementado y comprobado.** Structured Streaming reproduce datos históricos de 2026 con Poisson A, historial anterior a cada predicción, checkpoints y evaluación. La jornada del 15 de marzo de 2026 concilia sus 504 casillas con batch. GBT_A se conserva con `--modelo gbt`. Entrenamiento 2019–2024, validación 2025 y 2026 para demostración y evaluación final. [Comandos](docs/user_guide.md#paso-05--structured-streaming-con-históricos-de-2026).
 
 - **Rama opcional implementada.** Los pasos 01.2, 01.3 y 02.2 preparan un dataset diario independiente de AEMET, limitado a estaciones dentro del municipio de Madrid. 02.3 prepara todas las horas de 2019–2026 para los cinco distritos cubiertos y reconstruye la lluvia durante tres franjas alrededor del pico UTC. Conserva los campos de fuente y documenta los supuestos en calidad.csv y calidad.json. 03.2 entrena la base por estación y 04.2, 04.4 y 04.6 entrenan con meteorología AEMET. [Guía de ejecución](docs/user_guide.md).
 
@@ -20,12 +20,29 @@ Cada entrenamiento de las fases 03 y 04 actualiza la tabla con su dataset, muest
 | Ruta | Contenido |
 |---|---|
 | `data/` | CSV originales y salida procesada local |
-| `src/` | Preparación de datos, análisis exploratorio, modelos Spark ML y reproducción con Structured Streaming |
+| `src/backend/` | Preparación de datos, análisis exploratorio, Spark ML, streaming y consultas del dashboard |
+| `src/frontend/` | Aplicación Dash, figuras, mapas y estilos en `assets/` |
 | `config/` | Catálogo de distritos y asignación de estaciones |
 | `reports/` | Resultados del análisis exploratorio y comprobaciones de datos |
 | `docs/` y `findings/` | Documentación de trabajo y bitácora |
 
-## Documentación
+## Dashboard local
+
+Filtros de fechas y distritos, indicadores y evolución temporal con Plotly Dash:
+
+```bash
+.venv/bin/python src/backend/dashboard_data.py
+.venv/bin/python src/backend/dashboard_geography.py
+.venv/bin/python src/backend/dashboard_weather.py
+.venv/bin/python src/frontend/dashboard.py
+```
+
+Incluye mapas por distrito y reproducción histórica de acumulación diaria (etapa 2).
+La etapa 3 añade calidad de estaciones y comparación descriptiva de accidentes y precipitación.
+Con las dependencias de `requirements.txt` instaladas, abre `http://127.0.0.1:8050`.
+Consulta los detalles y las validaciones en la [guía local](docs/user_guide.md#dashboard-local--etapa-1).
+
+## Documentación del proyecto
 
 - [Guía de ejecución local](docs/user_guide.md)
 - [Catálogo de datos](docs/dataset.md)
@@ -34,3 +51,14 @@ Cada entrenamiento de las fases 03 y 04 actualiza la tabla con su dataset, muest
 - [Bitácora de decisiones](findings/decisions.md)
 
 Los informes están en [EDA Ayuntamiento](reports/eda/ayuntamiento/eda.html) y [EDA AEMET](reports/eda/aemet/eda.html). Cada carpeta incluye los resúmenes CSV y JSON de su fuente.
+
+
+## Comprobaciones rápidas del dashboard
+
+Desde la raíz, con las dependencias de `requirements.txt` y Node.js disponibles:
+
+```bash
+.venv/bin/python tests/run_dashboard_checks.py
+```
+
+Ejecuta 49 pruebas sintéticas y la regresión JavaScript de tamaño/encuadre, sin iniciar Spark ni usar modelos o paneles locales. Usa los catálogos públicos y la cartografía ya incluidos. El workflow `.github/workflows/dashboard_checks.yml` prepara el mismo comando para pushes, pull requests y ejecución manual. Comprobado localmente y en una copia aislada; la primera ejecución remota de GitHub Actions sigue pendiente.

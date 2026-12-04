@@ -46,7 +46,7 @@ class AemetPhasesTest(unittest.TestCase):
         models = [('03.2', 'lr_estacion'), ('04.2', 'lr_meteo'), ('04.4', 'lr_estacion_meteo'),
                   ('04.6', 'rf_estacion_meteo')]
         for index, (step, name) in enumerate(models, 1):
-            script = Path(__file__).resolve().parents[1] / 'src' / f'{step}-train_aemet_{name}.py'
+            script = Path(__file__).resolve().parents[1] / 'src' / 'backend' / f'{step}-train_aemet_{name}.py'
             output = root / name
             argv = [str(script), '--panel', str(panel), '--output', str(output)]
             with patch.object(sys, 'argv', argv), patch.object(training_comparison, 'REPORT', table), \

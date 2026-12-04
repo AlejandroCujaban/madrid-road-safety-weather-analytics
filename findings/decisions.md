@@ -269,3 +269,418 @@ El 26 de noviembre de 2026 el equipo solicita subir data/aemet al repositorio. S
 **Resultado:** En la tabla comparativa (183.960 horas de 2025, mismo umbral), GLM_CONTEO_B obtiene PR-AUC 0,2024 y Brier 0,09125, y GLM_CONTEO_A 0,2018 y 0,09127, frente a 0,1985 y 0,09161 de GBT_B. La ventaja procede probablemente del historial reciente de recuentos, que los clasificadores no usan. En recuento diario de ciudad en 2026, el error medio del GLM es 7,53 accidentes al día sin meteorología, 7,15 con la municipal del mismo día y 7,61 con la del día anterior (referencia de 28 días: 10,93). Sumando las predicciones horarias, el GLM horario baja a 6,63 sin meteorología y 6,54 con la de la misma hora. En el distrito 13 la meteorología apenas cambia el resultado (1,56–1,58 accidentes al día de error, referencia 1,67).
 
 **Consecuencias:** Las diferencias del podio son pequeñas y no tienen intervalos de confianza. La meteorología de la misma hora o día es retrospectiva. Usar un modelo de recuento en el paso 05 exigiría mantener el historial de recuentos en el flujo, y queda pendiente de decisión del equipo. Las suites se ejecutaron con PySpark 4.2.0, no con la versión 3.5.7 de requirements.txt: 51 de 53 pruebas pasan; las dos que fallan comparan rutas temporales `/var` y `/private/var` de macOS y fallan igual sin estos cambios.
+
+### DEC-027 — Poisson A e historial anterior en Structured Streaming
+
+**Fecha:** 1 de diciembre de 2026.
+
+**Petición:** El equipo solicita utilizar Poisson en la demostración y ajustar la presentación.
+
+**Decisión:** El paso 05 utiliza por defecto `GLM_CONTEO_A`, Poisson horario del paso 03.6 sin meteorología contemporánea. B tiene mayor PR-AUC en 2025, pero usa mediciones de la hora objetivo. Se mantiene la elección por validación de 2025 y no por los resultados del día reproducido de 2026. `--modelo gbt` conserva el comportamiento y los manifiestos anteriores; los nuevos checkpoints Poisson son independientes, con manifiesto versión 3.
+
+**Historial:** Congelar 35 días físicos anteriores al comienzo del día y verificar su integridad con SHA-256. Cada predicción incorpora únicamente esa semilla y cierres publicados de instantes anteriores. Se replican las siete features de `hourly_history`, incluido el promedio de 28 observaciones de la misma hora local. Se conserva `historial_hasta` en las salidas y se convierte λ en P(≥1) = 1 − exp(−λ), con el umbral original. Se asume que los recuentos anteriores están disponibles al cerrar la hora; un despliegue real necesitaría revisar sus retrasos de publicación.
+
+**Artefacto:** Al faltar el modelo en la copia local, se añade `--solo-poisson` a los experimentos de recuento para reproducir únicamente esa familia con su rejilla original (regParam 0 y 0,01), sin entrenar los cuatro algoritmos restantes. No cambia la preparación, los cortes, el criterio de selección ni el comportamiento de los comandos sin esa opción. El entrenamiento con PySpark 3.5.7 reproduce PR-AUC 2025 0,2018007880 y Brier 0,0912731118.
+
+**Verificación real:** `data/processed/streaming/presentacion_poisson/`, 15 de marzo de 2026: parada tras dos horas, recuperación en otro proceso, 24 horas completas, 504 casillas, 46 accidentes y cero diferencias batch. Matriz TP 22, FP 166, TN 294 y FN 22; precision 11,70 %, recall 50,00 %, PR-AUC 0,14620 y Brier 0,07846. GBT conserva en ese día PR-AUC 0,15437 y Brier 0,07823: la ventaja de Poisson en validación no garantiza mejorar todas las métricas de una jornada. Se conservan las salidas GBT y se muestran ambos alcances en las notas de la presentación.
+
+**Pruebas nuevas:** Equivalencia de features batch/online en los dos cambios de hora, exclusión de cierres presentes y futuros, rechazo del experimento meteorológico retrospectivo y recuperación de consultas con modelo Poisson real y rechazo de semilla alterada.
+
+**Suite completa:** 57 pruebas aprobadas el 1 de diciembre de 2026 con PySpark 3.5.7 y Java 11, además de la ejecución y conciliación real descritas.
+
+### DEC-028 — Dashboard local por etapas: exploración temporal
+
+**Fecha:** 3 de diciembre de 2026.
+
+**Decisión:** El equipo acepta una primera entrega local en Plotly Dash con filtros de fechas y distritos, indicadores y evolución semanal, mensual o anual. Las siguientes etapas se revisarán por separado antes de incorporar mapas, meteorología, modelos y streaming.
+
+**Implementación:** Reutilizar las reglas de calendario, etiquetas y cobertura del EDA municipal para generar un agregado diario por distrito. Dash consulta este agregado sin iniciar Spark en los callbacks. Conservar ceros registrados, ausencias meteorológicas y horas físicas de los cambios de hora. La cobertura significa al menos una variable con medición, no disponibilidad de todas las variables. Las semanas empiezan en lunes y los extremos pueden ser parciales.
+
+**Verificación:** El agregado reproduce 1.411.179 franjas y 151.712 accidentes del panel; nueve pruebas de dashboard y EDA aprobadas. La aplicación y el callback responden mediante el cliente HTTP de Flask. Revisión visual en navegador pendiente. Se añade Dash como dependencia; no se alteran las transformaciones, modelos ni salidas previas.
+
+### DEC-029 — Paleta del dashboard
+
+**Fecha:** 3 de diciembre de 2026.
+
+**Decisión:** Usar la paleta solicitada por el equipo: `#1E67C2`, `#202E92`, `#23157B`, `#2F0360` y `#37003A`. Incorporar naranja `#F28C28` como acento en los puntos de la serie y detalles de interfaz, manteniendo fondos claros. La serie temporal conserva una sola línea azul; la paleta completa queda configurada para gráficos con varias series. Los colores no cambian los datos ni representan niveles de riesgo.
+
+### DEC-030 — Modo oscuro seleccionable
+
+**Fecha:** 3 de diciembre de 2026.
+
+**Decisión:** Incorporar modo oscuro como apariencia inicial y un selector claro/oscuro cuya elección se conserva en el navegador. Adaptar superficies, controles, calendario y gráfico Plotly, manteniendo la paleta azul/violeta y el naranja de acento. El cambio de tema conserva los filtros y los valores representados.
+
+### DEC-031 — Mapas históricos y acumulación diaria
+
+**Fecha:** 3 de diciembre de 2026.
+
+**Decisión:** Implementar la segunda etapa acordada con mapa de concentración y mapa de acumulación histórica diaria. Reutilizar cartografía oficial local enlazada por código, sin servicios externos ni exposición de expedientes. Preparar una tabla SQLite de recuentos horarios y consultarla por parámetros; Dash no inicia Spark ni carga el panel completo en los callbacks. Se mantienen los artefactos anteriores.
+
+**Interacción:** El mapa de concentración comparte periodo y distritos con la primera vista e incorpora filtros de día de semana y hora local. El de acumulación usa un día completo independiente y los 21 distritos, con reproducción, pausa, reinicio y deslizador. La escala azul/violeta se conserva para concentración; naranja/rojo para acumulación, como exige la hoja de ruta. La escala del acumulado se mantiene fija dentro de un día. Cada hora física tiene su propio paso y las repetidas muestran su offset. Casillas ausentes no se imputan como cero. Esta entrega no consume las salidas del streaming: esa integración corresponde a la quinta etapa.
+
+**Verificación:** Ocho pruebas aprobadas de dashboard y mapas, incluidos filtros SQL, ceros frente a exclusiones, acumulación, controles y cambios de hora. Base local: 1.411.179 casillas y 151.712 accidentes. Los acumulados finales reproducen 53 accidentes en 23 horas (30/03/2025), 73 en 25 horas (26/10/2025) y 46 en 24 horas (15/03/2026). Callback diario HTTP 200. Validación visual en navegador pendiente.
+
+### DEC-032 — Separación física de data, backend y frontend
+
+**Fecha:** 3 de diciembre de 2026.
+
+**Autorización:** El equipo pide reorganizar físicamente las carpetas y actualizar las referencias tras revisar el plan de arquitectura.
+
+**Inventario y movimientos:** 53 módulos y scripts Python pasan de `src/` a `src/backend/`; `dashboard.py`, `dashboard_maps.py` y `assets/dashboard.css` pasan a `src/frontend/`. Se conservan todos los archivos y cambios locales. Los scripts numerados y su cargador permanecen juntos. No se mueven fuentes, productos preparados, modelos, checkpoints, informes ni documentación existente.
+
+**Referencias:** Se actualizan las rutas a la raíz calculadas con `__file__`, los enlaces y comandos vigentes del README y de la guía y roadmap, y la prueba AEMET que carga scripts mediante ruta. Los imports internos del backend permanecen válidos. El frontend importa el backend con `PYTHONPATH=src/backend`; las pruebas añaden ambas carpetas. Los callbacks de presentación siguen en Dash y consultan las funciones del backend sin añadir otra API. Se conservan las entradas históricas de esta bitácora.
+
+**Verificación inicial:** Dieciocho pruebas de dashboard, mapas, EDA y tabla comparativa aprobadas, y 24 entradas responden a `--help`. La primera ejecución completa dentro del aislamiento no puede iniciar Spark por permisos de sockets; se repite fuera del aislamiento para distinguir problemas ambientales de regresiones. No hay un workflow activo de GitHub Actions.
+
+**Verificación final de DEC-032:** La suite completa finalizó con **66 pruebas aprobadas** en 112 segundos, usando PySpark 3.5.7 y Java 11 fuera del aislamiento. Dashboard, layout y CSS respondieron HTTP 200 desde las carpetas nuevas. Las 24 entradas verificadas responden a `--help`. Los datos, modelos y checkpoints existentes mantienen sus ubicaciones; no se reentrenaron modelos reales ni se regeneraron las fuentes. La inspección visual en navegador continúa pendiente.
+
+### DEC-033 — Continuación de los controles históricos de la etapa 2
+
+**Fecha:** 3 de diciembre de 2026.
+
+**Implementación:** Al retomar la segunda fase, sustituir los fotogramas internos de Plotly por controles propios de Dash: fecha, deslizador, reloj, reproducción, pausa y reinicio. El estado muestra fecha, hora con offset, paso, accidentes de esa hora y acumulados. El backend prepara únicamente las 23–25 horas y 21 distritos del día elegido una vez; los pasos posteriores usan ese resultado pequeño. Al cambiar de fecha se reinicia en pausa y el reloj se detiene al terminar. Mantener el zoom, los temas y los marcos. La escala del día permanece fija.
+
+**Alcance:** No se confirma como resuelto el problema visual anterior solo por pruebas HTTP. Los errores de lectura y las casillas ausentes se muestran sin inventar ceros. La versión histórica continúa separada de las salidas de Structured Streaming, cuya integración corresponde a la etapa 5.
+
+**Verificación:** Dieciséis pruebas de dashboard, mapas y EDA aprobadas, con callbacks HTTP para carga, controles y mapa; casos de cambio de hora, datos ausentes y conservación de totales. Las consultas reales mantienen 53 accidentes en 23 horas (30/03/2025), 73 en 25 horas (26/10/2025) y 46 en 24 horas (15/03/2026). No se repite la suite Spark porque no cambia su código. Inspección visual local pendiente.
+
+### DEC-034 — Arranque directo del dashboard tras la reorganización
+
+**Fecha:** 3 de diciembre de 2026.
+
+**Fallo reproducido:** Ejecutar `src/frontend/dashboard.py` sin `PYTHONPATH` falla con `ModuleNotFoundError: No module named 'dashboard_data'`. La reorganización dejó el arranque condicionado a una variable de entorno, poco práctico para ejecutarlo directamente desde PyCharm.
+
+**Corrección:** Solo al ejecutar la entrada como script, resolver la carpeta hermana `backend` desde `__file__` y añadirla al camino de imports. No se modifica la lógica de datos ni se requiere cambiar el directorio de trabajo. Los comandos vigentes del README y de la guía dejan de exigir `PYTHONPATH` para arrancar la interfaz; las pruebas conservan su configuración de imports.
+
+**Verificación:** Se añade una prueba de arranque `--help` desde otra carpeta y sin `PYTHONPATH`. Servidor real iniciado desde `/tmp`, sin esa variable: página, layout y CSS HTTP 200, consulta diaria HTTP 200 con 24 horas y 46 accidentes para 15/03/2026. El servidor temporal se cerró tras validar. La restricción de sockets del aislamiento se trató mediante la ejecución autorizada fuera de él; es un problema ambiental distinto del fallo de imports.
+
+### DEC-035 — Etapa 3 del dashboard: calidad meteorológica y lluvia
+
+**Fecha:** 3 de diciembre de 2026.
+
+**Implementación:** Continuar el recorrido acordado con calidad de estaciones y comparación de precipitación. Preparar agregados independientes a partir de las fuentes meteorológicas originales y del panel distrito-hora, conservando el pipeline y artefactos existentes. Mostrar mapa de estaciones con límites oficiales, matriz estación × variable, ranking de incidencias y tabla de estados; usar los filtros superiores y un selector de magnitud. La calidad y la comparación tienen denominadores distintos, visibles en la interfaz.
+
+**Reglas:** Calidad sobre casillas H01–H24 publicadas por fecha de origen; no extrapolar meses faltantes ni confundir una magnitud con un sensor físico. Conservar publicaciones originales repetidas en este perfil, sin reabrir la consolidación de accidentes. Estados exclusivos: ausente, no finito, no numérico, fuera de los límites de `weather_features.BOUNDS`, rechazado por bandera y válido. No añadir límites para dirección, presión o radiación. Variables sin registros quedan sin evaluación. La magnitud 80 queda fuera de las siete variables del panel.
+
+**Lluvia:** El panel conserva todas sus franjas y se agrupa en precipitación positiva, cero, ausencia e inválida (negativa o superior a 300 mm); esta clasificación solo afecta a la vista. No se altera la meteorología usada por modelos existentes. Porcentaje = franjas positivas / franjas del grupo. Mediciones de la misma hora son retrospectivas y no demuestran causalidad.
+
+**Verificación:** 21 pruebas de dashboard, meteorología, mapas y EDA aprobadas; callbacks nuevos HTTP 200 sobre agregados reales. Calidad: 5.712.936 casillas de las siete magnitudes, 5.617.570 válidas según la regla, 1.331 fuera de límites y 94.035 rechazadas por bandera. Los grupos de lluvia conservan 1.411.179 franjas, 151.712 accidentes y 138.954 positivas. Ausencias de archivos quedan fuera del denominador de calidad. La revisión visual en navegador permanece pendiente; no se reentrena ni se cambia Spark.
+
+### DEC-036 — Disponibilidad por magnitud y estaciones mediante filtros
+
+**Fecha:** 3 de diciembre de 2026.
+
+**Petición:** El equipo prefiere separar la gráfica de disponibilidad por filtros que actualicen su contenido, en lugar de la matriz conjunta estación × variable.
+
+**Cambio:** Sustituir la matriz por barras horizontales con un selector propio de magnitud y un selector múltiple de estaciones. Los filtros superiores de periodo y distrito se conservan. El mapa y el ranking mantienen su selector independiente. Las opciones de estaciones se ajustan al distrito y una selección vacía muestra ausencia de datos. Estaciones sin publicaciones permanecen sin porcentaje, sin imputar cero. El tooltip conserva el denominador publicado. No cambia la preparación, los límites de calidad ni los agregados.
+
+**Verificación:** Se adaptan las pruebas de ausencia de registros y se comprueba por HTTP el cambio de serie al elegir otra magnitud, la selección vacía y la actualización de opciones al cambiar distrito. La revisión visual sigue pendiente.
+
+### Revisión del mapa de estaciones — duplicación visual y selección pendiente
+
+**Fecha:** 3 de diciembre de 2026.
+
+**Incidencia:** El equipo advierte estaciones duplicadas y solicita limitar la vista a sus 21 estaciones iniciales, excluyendo AEMET. La comprobación de la implementación muestra que el catálogo empleado es exclusivamente `data/estaciones/estaciones-metereologicas.csv`, con 26 códigos y nombres distintos. La cartografía distrital compartida no es un catálogo de estaciones AEMET.
+
+**Corrección comprobable:** La capa gris dibujaba también las estaciones con registros, ya representadas en color. Se separan ambas capas: gris solo sin registros y color solo con registros. El tooltip muestra el código municipal para distinguir instalaciones con nombres parecidos o coordenadas coincidentes. Los pares 112/113 y 114/115 comparten coordenadas en el catálogo, pero son códigos distintos y no se fusionan por suposición.
+
+**Selección pendiente:** Se pide al equipo identificar si las 21 iniciales corresponden a las primeras 21 filas del catálogo o a una lista concreta. No se eliminan cinco estaciones arbitrariamente ni se modifica el catálogo original, el pipeline o las fuentes. La limitación a 21 queda pendiente de esa respuesta.
+
+### DEC-037 — Limitar la calidad del dashboard a las 21 estaciones iniciales
+
+**Fecha:** 3 de diciembre de 2026.
+
+**Petición:** El usuario reitera que la disponibilidad debe mostrar 21 estaciones. Para concretar «las 21 iniciales», se aplica el orden original del catálogo municipal y se declara explícitamente la selección en `config/dashboard_stations.json`: códigos 4, 8, 16, 18, 24, 35, 36, 38, 39, 54, 56, 58, 59, 102, 103, 104, 106, 107, 108, 109 y 110.
+
+**Efecto:** `station_catalog()` entrega esta misma selección a disponibilidad, mapa, ranking y tablas de calidad. Quedan fuera de esas vistas los códigos 111, 112, 113, 114 y 115. La selección es exclusiva de la interfaz: no se eliminan fuentes municipales, no se incorporan estaciones AEMET y no se cambia el panel, la comparación de lluvia ni los modelos. Los agregados existentes conservan el universo original; las vistas los filtran por los códigos configurados.
+
+**Comprobación:** Se valida que haya exactamente 21 códigos únicos y conocidos, y se comprueba la respuesta HTTP del selector de disponibilidad. La corrección de las dos capas del mapa se conserva. No hace falta regenerar datos; basta reiniciar la aplicación y recargar la página.
+
+**Comprobación de la instancia abierta:** El usuario seguía viendo 26 estaciones porque el proceso de Dash en PyCharm arrancó a las 21:10 y la selección se guardó a las 21:13. Se reinició únicamente ese proceso y se consultó su callback HTTP real en el puerto 8050, enviando incluso los 26 códigos antiguos. La respuesta devuelve «Precipitación (mm) · 21 estaciones seleccionadas» y excluye los códigos 111–115. No fue necesario volver a cambiar el filtro ni regenerar datos. La página abierta debe recargarse para recibir el estado nuevo.
+
+### DEC-038 — Navegación por temáticas mediante pestañas
+
+**Fecha:** 3 de diciembre de 2026.
+
+**Petición:** Reducir el desplazamiento vertical y permitir navegar entre las temáticas del dashboard.
+
+**Cambio:** Separar cinco pestañas principales: Resumen, Mapa por distrito, Acumulación diaria, Calidad meteorológica y Accidentes y lluvia. Dentro de calidad, separar Mapa de estaciones, Disponibilidad e Incidencias. Los filtros generales se mantienen arriba en un bloque desplegable; las tablas detalladas y las notas de interpretación también se pueden desplegar. La apariencia sigue siendo global.
+
+**Conservación del estado:** Mantener los componentes montados y ocultar los paneles inactivos, de forma que el cambio de temática no reconstruye los selectores ni pierde sus valores. Al mostrar una pestaña se solicita el reajuste de tamaño de las gráficas. No se modifican fuentes, métricas, modelos, recuentos ni la selección de 21 estaciones.
+
+**Validación:** 24 pruebas de dashboard, mapas, meteorología y EDA aprobadas, incluida la presencia de controles y gráficos sin identificadores duplicados y la visibilidad inicial de los paneles. Revisión visual completa en navegador pendiente.
+
+
+### DEC-039 — Evolución temporal de incidencias en calidad meteorológica
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Continuación implementada:** Incorporar a la pestaña Incidencias una gráfica semanal, mensual o anual sobre los agregados diarios existentes. Reutiliza periodo, distritos, magnitud del ranking y las 21 estaciones configuradas. No cambia fuentes, preparación, límites de plausibilidad ni modelos.
+
+**Criterio técnico:** Sumar recuentos por estado y dividir por las publicaciones del mismo periodo. No promediar porcentajes de estaciones. Conservar huecos intermedios como no evaluables, sin interpolar ni imputar cero; mostrar recuentos en el tooltip y advertir sobre extremos parciales. La fecha es la fecha de origen de las casillas H01–H24.
+
+**Validación:** 26 pruebas de dashboard, mapas, meteorología y EDA aprobadas; nuevas pruebas de ponderación, conservación por frecuencia, huecos y actualización HTTP. Revisión visual en navegador pendiente.
+
+
+### DEC-040 — Filtros y fuentes de lectura contextuales
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Petición:** Mostrar filtros generales solo donde tengan efecto y adecuar fuentes y criterios a la pestaña, gráfica u opción activa.
+
+**Cambio:** Situar la navegación antes de los filtros. Ocultar periodo y distritos compartidos en Acumulación diaria, que dispone de fecha y reproducción propias; mostrar agrupación general únicamente en Resumen. Mantener el estado de selección del resumen dentro de su panel. Conservar controles montados y valores al navegar. Las notas de fuentes se incluyen en cada panel; calidad distingue mapa, disponibilidad e incidencias con sus denominadores y criterios específicos. Ajustar la etiqueta de magnitud según la subpestaña.
+
+**Conservación:** No cambia preparación, datos, modelos, selección de estaciones ni cálculos. Las vistas que usan periodo y distrito siguen compartiendo sus valores.
+
+**Validación:** 28 pruebas aprobadas de dashboard, mapas, meteorología y EDA. Comprobados por HTTP los estados de visibilidad de los filtros en las cinco pestañas y el contenido de fuentes por vista. Revisión visual pendiente.
+
+
+### DEC-041 — Contenedores adaptables y reajuste de Plotly
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Petición:** Corregir fallos de diseño al redimensionar la página o modificar la cantidad de datos.
+
+**Implementación:** Permitir encoger columnas y envolver pestañas, textos y selecciones; limitar tablas con desplazamiento interno. Definir alturas adaptables para mapas y series y altura por número de estaciones en disponibilidad. Añadir ResizeObserver sobre los contenedores de gráficos, con solicitudes agrupadas por fotograma y comprobación de visibilidad, para responder también a cambios que no generan resize de ventana. Activar márgenes automáticos y leyendas horizontales en las figuras meteorológicas.
+
+**Conservación:** Sin nuevas dependencias, cambios de datos, agregaciones ni modelos.
+
+**Validación:** 28 pruebas de dashboard, mapas, meteorología y EDA aprobadas; sintaxis del recurso JavaScript comprobada con Node. La revisión visual responsive en navegador sigue pendiente; estas pruebas no verifican el renderizado real.
+
+
+### DEC-042 — Evitar el colapso de gráficos al cambiar filtros
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Incidencia reproducida:** Al actualizar la hora del mapa, el contenedor recibía `height:100%` en línea y se reducía a 4 px dentro de Loading, cuyo padre no tenía altura definida. El lienzo quedaba fuera de la tarjeta. Además, el mapa podía conservar dimensiones de otra vista tras actualizar datos.
+
+**Corrección:** La altura adaptable CSS prevalece sobre ese porcentaje en línea. La variable CSS `--graph-height` permite seguir calculando la altura de disponibilidad por número de estaciones. El observador sincroniza dimensiones de Plotly tanto al redimensionar como después de `plotly_afterplot`; compara dimensiones antes de actualizar para evitar ciclos y omite paneles ocultos.
+
+**Pruebas:** 28 pruebas Python aprobadas y prueba JavaScript reproducible con `node tests/test_dashboard_resize.cjs`, incluyendo cambio de figura sin resize, ocultar/mostrar y ausencia de ciclos. Verificación adicional en Chrome headless sobre los agregados reales, cambiando la hora de acumulación y la magnitud de calidad; la tarjeta conserva la altura tras las actualizaciones.
+
+**Ajuste final:** Sincronizar también el tamaño del contenedor MapLibre cuando conserva el ancho anterior. Esta última corrección no se volvió a validar en navegador, por petición del usuario de limitar las comprobaciones.
+
+
+### DEC-043 — Renovar capas de color y aclarar calidad meteorológica
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Petición:** Corregir mapas cuyo relleno no cambia con filtros/reproducción, vaciar calidad cuando no hay datos y explicar estaciones e incidencias.
+
+**Implementación:** Cambiar uid de las capas y datarevision con los valores representados, separando la revisión de cámara. Calidad devuelve una figura sin trazas con mensaje cuando no hay publicaciones evaluables. La tabla incorpora distrito y se añade explicación visible de los cinco estados de incidencia, precedencia, límites y denominador.
+
+**Catálogo conservado:** Juan Carlos I (59) está asignada a Barajas en config/districts.json. Los códigos 114/115 de Arganzuela no forman parte de las 21 estaciones seleccionadas. No se altera el catálogo, fuentes, panel o modelos.
+
+**Verificación acotada:** Pruebas de mapas y calidad, incluidas revisión de capas al avanzar horas, figura vacía y asignación del catálogo. No se repite la batería completa ni se verifica visualmente el cambio de colores en navegador en esta continuación.
+
+
+### DEC-044 — Mapas de Madrid con vista fija
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Petición:** Eliminar el zoom manual en los mapas de la ciudad y darles un tamaño suficiente para comparar distritos.
+
+**Cambio:** Desactivar navegación por arrastre, rueda, doble clic, teclado y gestos táctiles en los mapas por distrito, acumulación y estaciones. Ocultar sus barras de herramientas, conservando tooltips y filtros. Calcular el encuadre con los límites de los polígonos y adaptarlo al tamaño del mapa para mostrar Madrid completo. No afecta al resto de gráficos ni a los datos.
+
+**Comprobación acotada:** Sintaxis JavaScript y creación de figura con interacción desactivada y límites de Madrid. No se repite la batería completa ni la revisión en navegador.
+
+
+### DEC-045 — Mapa blanco fuera de selección y retirada de rellenos anteriores
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Petición:** Sin distritos seleccionados, mostrar Madrid blanco; colorear únicamente según accidentes de los filtros activos.
+
+**Corrección:** Añadir una base distrital blanca con contornos, representar cero en blanco y ocultar la escala cuando no hay recuentos positivos. Sustituir el contenedor React del mapa al cambiar la revisión de sus recuentos: cambiar solo los identificadores de capa no había evitado que el cliente conservara rellenos anteriores. Aplicar la misma renovación a acumulación diaria para que reiniciar retire el color acumulado. Las consultas y agregaciones se conservan; no se imputan los distritos fuera de selección como datos cero.
+
+**Verificación acotada:** Siete pruebas de mapas, incluida selección vacía después de una selección con accidentes, nueva clave del contenedor, base blanca y escala oculta. Sin nueva sesión de validación visual.
+
+
+### DEC-046 — Relleno distrital explícito en cada paso de reproducción
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Incidencia:** La captura muestra 67 acumulados en 2026-02-09, pero escala antigua hasta 7 y relleno uniforme. La consulta local del mismo día devuelve 67 accidentes y máximo distrital 9; los recuentos se actualizan, el dibujo mostrado no.
+
+**Corrección:** Calcular en Python un color explícito por distrito según su acumulado y el máximo fijo diario. Publicar esos rellenos en las capas geográficas de la figura, dejando la traza de coropletas para tooltip y escala con relleno transparente. La renovación del contenedor se conserva. Cero o fuera de selección permanece blanco. No se alteran consultas, calendario ni acumulados. La misma función sirve al mapa filtrado.
+
+**Verificación acotada:** Ocho pruebas de mapas aprobadas; prueba nueva verifica que el relleno explícito es blanco al inicio y cambia entre primera hora y fin del día. No se abre otra sesión de navegador.
+
+
+### DEC-047 — Renovación exclusiva del mapa de calidad de estaciones
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Petición:** Corregir la discrepancia de El Pardo entre mapa y disponibilidad sin modificar otras gráficas.
+
+**Dato comprobado:** El agregado de temperatura para El Pardo (58), en el periodo completo local, contiene 64.920 casillas publicadas y 99,334566 % válidas. Las dos vistas consultan el mismo agregado; el mapa no debe mostrar esa estación como sin registros al aplicar los mismos filtros.
+
+**Cambio acotado:** Sustituir solo el contenedor del mapa de estaciones mediante clave ligada a la revisión de sus datos, retirando los puntos y tooltips anteriores al cambiar magnitud, distritos o periodo. Añadir la magnitud al tooltip de estaciones con y sin registros. No cambiar Disponibilidad, ranking, lluvia, mapas distritales, preparación ni modelos.
+
+**Verificación:** Dos pruebas específicas aprobadas: callback de calidad y secuencia precipitación → temperatura → selección vacía → temperatura. Se comprueba cambio de clave, porcentaje, eliminación de puntos y texto de magnitud. No se repite la batería completa ni revisión en navegador.
+
+
+### DEC-048 — Conservar tamaño y encuadre al actualizar mapas
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Petición:** Mantener el tamaño inicial de los mapas después de filtros o pasos de reproducción, sin modificar las otras funcionalidades.
+
+**Cambio acotado:** Reservar la altura adaptable en los tres contenedores permanentes de mapas y hacer que su contenido renovado ocupe esa misma altura. Guardar centro y zoom iniciales por gráfico y reutilizarlos al recrear su lienzo, en lugar de recalcular el encuadre con cada actualización de datos. Solo un cambio real de dimensiones del contenedor permite adaptar de nuevo el encuadre para conservar el comportamiento responsive.
+
+**Conservación:** Sin cambios en datos, colores, escalas, filtros o reproducción. No se modifican las figuras de disponibilidad, ranking, series o lluvia.
+
+**Comprobación:** Sintaxis JavaScript y prueba existente de reajuste aprobadas. Sin batería completa ni revisión adicional en navegador.
+
+
+### Corrección de DEC-048 — Altura explícita y espacio constante de escala
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Incidencia persistente:** La regla de altura del gráfico seguía siendo porcentual dentro del contenido recreado por Dash. Además, el margen automático de Plotly podía reducir el área geográfica cuando aparecía la escala de color.
+
+**Ajuste:** Dar al propio gráfico la misma altura explícita adaptable que al contenedor permanente, sin depender de envoltorios intermedios. Reservar un margen derecho constante de 100 px con autoexpand=False en los mapas de distritos y estaciones, tanto al inicio como al actualizar datos. Se conserva la cámara inicial, el color y la lógica de filtros/reproducción.
+
+**Comprobación limitada:** Prueba de inicio/avance/final de reproducción con márgenes y dominio constantes, y prueba JavaScript de reajuste aprobadas. Sin verificación visual en navegador; no se afirma que estas pruebas demuestren el comportamiento visual completo.
+
+
+### DEC-049 — Cámara compartida y lienzo persistente en reproducción
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Petición:** Agrandar el mapa por distrito hasta igualarlo con acumulación y corregir la reducción que persiste al reproducir.
+
+**Cambio:** Ambos mapas distritales comparten altura `clamp(28rem, 75vh, 42rem)` y cámara inicial para las mismas dimensiones. La cámara se comprueba después de cada redibujado aunque el tamaño no haya cambiado, corrigiendo el restablecimiento de zoom de Plotly. En acumulación se mantiene una clave constante del lienzo: las capas de relleno explícitas permiten actualizar los colores sin remontar el mapa en cada hora. Las otras gráficas y el mapa de estaciones mantienen sus dimensiones.
+
+**Validación acotada:** Regresión JavaScript que simula zoom restablecido tras cambiar datos y comprueba restauración y cámara común; prueba de progresión del relleno aprobada. Sin revisión visual en navegador.
+
+
+### Corrección de DEC-049 — Renovar el relleno en acumulación sin cambiar dimensiones
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Regresión comunicada:** Mantener una clave fija del lienzo de acumulación volvió a impedir actualizar el relleno. El mapa por distrito funciona y no se modifica.
+
+**Ajuste exclusivo:** Retirar la excepción de clave fija para daily-map, restaurando su renovación con la revisión de los datos. Mantener intactas las alturas ampliadas, márgenes y cámara compartida que corrigen el tamaño. No cambiar las demás gráficas.
+
+**Verificación acotada:** Prueba específica de progresión del relleno, ahora también con claves distintas al inicio, primera hora y fin; prueba JavaScript de cámara restaurada y escala común aprobadas. Revisión visual pendiente.
+
+
+### DEC-050 — Primera predicción interactiva del dashboard
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Continuación solicitada:** El usuario confirma que las vistas actuales funcionan como desea y pide continuar el roadmap. Evolución temporal ya existe en Resumen; se actualiza su casilla y se desarrolla la etapa E, manteniendo las gráficas y mapas aceptados.
+
+**Modelos elegidos para esta primera comparación:** Regresiones logísticas guardadas de calendario (03.1) y meteorología municipal (04.1), con las mismas variables de calendario y metodología de evaluación. No se sustituye ningún modelo ni se elige un ganador entre algoritmos. La referencia de frecuencias históricas no se presenta como regresión de calendario.
+
+**Implementación:** Nueva pestaña con distrito, fecha, hora y las cuatro magnitudes de 04.1. Botón de consulta, probabilidades, diferencia en puntos porcentuales y campos imputados. Reutilizar sesión y pipelines mediante caché tras la primera petición, con bloqueo de consultas locales. Solo transform; ningún fit. Fuentes y resultados identifican el escenario meteorológico como retrospectivo de la misma hora.
+
+**Calendario y ausencias:** Europe/Madrid, lunes=1; rechazar las horas inexistentes o repetidas porque la UI no selecciona ocurrencia. Reutilizar límites de weather_features.BOUNDS; ausencias permanecen nulas hasta la imputación entrenada y cero observado se conserva.
+
+**Verificación:** Doce pruebas de formulario, calendario, navegación y callback aprobadas. Una inferencia real con los modelos locales para Centro, 2026-03-15 12:00, temperatura 15 °C, precipitación 0 mm, humedad 60 % y viento 2 m/s devuelve 0,1183624352 y 0,1085980350 (−0,9764400 pp). No se entrenó ni se modificaron datos/modelos. La nueva pestaña no se revisó visualmente en navegador; monitor de streaming y conexión B2 continúan pendientes.
+
+
+### DEC-051 — Predicción contrastada con el registro histórico y enlace a acumulación
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Petición:** Relacionar Acumulación diaria con Predicción para comprobar aciertos y sustituir las etiquetas de calendario/meteorología por nombres explicativos.
+
+**Cambio:** Renombrar las dos tarjetas y consultar, después de emitir las probabilidades, el recuento histórico de la misma fecha, hora local y distrito en mapas.sqlite. Aplicar los umbrales guardados de 03.1/04.1 con la misma regla estricta `p > umbral`; mostrar decisión y coincidencia con la etiqueta de esa hora. No usar el acumulado diario como etiqueta ni convertir filas ausentes en cero.
+
+**Navegación:** Añadir botón hacia la vista existente de Acumulación diaria, seleccionando la fecha del escenario efectivamente calculado y mostrando distrito y hora objetivo junto a los controles. No modificar colores, dimensiones ni procesamiento de reproducción. La comparación queda en Predicción. Sin resultado histórico, no emitir un acierto/fallo y desactivar el enlace.
+
+**Interpretación:** Identificar entrenamiento, validación y evaluación final puntual según fecha. La meteorología es un escenario del usuario que puede diferir de la observada; la comparación es retrospectiva y no representa una medida global de rendimiento.
+
+**Verificación:** Seis pruebas específicas aprobadas, incluyendo callback del formulario, cero observado frente a ausencia, hora frente a acumulado previo, umbral estricto y enlace al escenario. No se vuelve a iniciar Spark ni se repite la batería completa. Revisión visual pendiente.
+
+
+### DEC-052 — Monitor conectado a publicaciones de Structured Streaming
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Continuación:** Incorporar la etapa F del roadmap sin cambiar las vistas aceptadas.
+
+**Lectura:** Nueva pestaña con consulta periódica de estado, predicciones y cierres de ejecuciones de 2026. El instante comprometido limita las publicaciones visibles: no se muestran etiquetas de cierres futuros. Tabla de última hora emitida y mapa de acumulados de la última hora cerrada. Escala del máximo observado, sin conocer el final del día. No se usan el panel batch ni las probabilidades del formulario interactivo para rellenar streaming.
+
+**Control:** Iniciar y reiniciar crean ejecuciones Poisson nuevas bajo streaming/dashboard; reanudar usa manifiesto y checkpoint existentes. No eliminar resultados. Un único proceso propio por instancia, argumentos sin shell y registros separados de la salida que crea 05. Pausa cooperativa solo sobre procesos propios cuando se ha publicado el estado en curso después del arranque; no enviar señales durante el inicio de Spark ni a procesos externos. El script 05 conserva sus bloqueos y validación de identidad.
+
+**Integración:** Temporizador activo únicamente en Streaming y controles de fecha propios. Las otras pestañas, colores y tamaños se conservan. Se marca B2 como implementado al disponer de la reproducción histórica y del mapa basado en salidas de streaming en su monitor; quedan pendientes la revisión visual del monitor y un arranque real nuevo desde su interfaz.
+
+**Verificación:** Quince pruebas de monitor y aplicación aprobadas. Lectura real de presentacion_poisson: 504 cierres, 21 filas en la última hora y 46 accidentes en mapa, coincidentes con estado.json. Pruebas de control con Popen simulado; no se lanza otra reproducción Spark ni se repite la batería completa. La última comprobación acotada de seis pruebas del monitor también pasó tras reforzar la pausa durante el arranque.
+
+
+### DEC-053 — Integrar la tabla útil y retirar el monitor duplicado
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Petición:** El usuario observa llamadas continuas sin saber si terminó, rechaza duplicar Acumulación diaria/Predicción y valora la tabla de aciertos.
+
+**Cambio:** Retirar la pestaña Streaming y su mapa/indicadores/controles de proceso visibles. Integrar un bloque desplegable de predicciones y aciertos bajo el mapa de Acumulación diaria. Filtrar ejecuciones por su fecha y mostrar las horas que corresponden al deslizador, no siempre la última hora del productor. Identificar las fechas con ejecuciones disponibles y el modelo de esas predicciones, distinto de las regresiones del formulario.
+
+**Consultas:** Eliminar el Interval adicional. Consultar solo por cambios de selección, apertura de Acumulación diaria o actualización manual. Con el bloque cerrado o fuera de la pestaña no releer salidas. Mostrar Finalizada/Detenida/En curso/Iniciando y ausencia de consultas automáticas al terminar. Mantener la barrera temporal y los pendientes.
+
+**Conservación:** Sin nuevos procesos Spark ni eliminación de datos, checkpoints o scripts. El mapa histórico mantiene fuente, dimensiones, color y controles; la tabla es un contraste separado de resultados de streaming. Las funciones de control del backend se conservan, pero ya no están conectadas a la interfaz. Una selección persistida de la pestaña retirada se redirige a Acumulación diaria.
+
+**Verificación acotada:** Dieciséis pruebas de aplicación y streaming aprobadas, incluida selección de la hora del mapa, cierre futuro oculto, estado final explícito y ausencia de sondeo/arranque en callbacks. Sin nueva ejecución de Spark ni revisión visual.
+
+
+### DEC-054 — Predicción de todas las horas de un distrito y día
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Petición:** Implementar el día completo desde la misma pestaña Predicción, con contraste en Acumulación diaria.
+
+**Implementación:** Botón diario independiente de la hora y meteorología manuales. Generar instantes físicos Europe/Madrid (23/24/25), transformar un lote por modelo y mantener la clave temporal. Calendario por defecto sin consultar clima; opción retrospectiva de mediciones horarias del panel guardado para el modelo meteorológico. No repetir un valor meteorológico manual en todas las horas. Reutilizar sesión/pipelines, sin fit ni alteración de artefactos.
+
+**Contraste:** Consultar observaciones después de las probabilidades, con una lectura del agregado por distrito y fecha. Comparar por instante con los umbrales guardados; ausencia queda sin evaluar y cero sigue siendo un dato observado. Mostrar curva, decisiones y aciertos por hora. No calcular una probabilidad conjunta diaria con sumas o productos.
+
+**Vinculación:** Guardar el resultado diario con la fecha y distrito calculados. La tabla bajo Acumulación diaria muestra estas probabilidades para la hora física del deslizador, sin volver a inferir; oculta el selector de otras ejecuciones mientras ese día está vinculado. El mapa y las otras vistas se conservan. La consulta horaria original sigue disponible.
+
+**Verificación:** Veintiuna pruebas acotadas de predicción diaria, horaria y aplicación aprobadas. Comprobados DST, cardinalidad, ausencia/cero, consulta en lote sin meteorología futura, botón y enlace al mapa. Una consulta real de calendario para Centro, 2026-03-15, genera 24 filas; a las 12:00 coincide con la probabilidad individual 0,1183624352. Sin nueva inferencia real del modo meteorológico ni revisión visual.
+
+
+### DEC-055 — Predicción multidistrito e histórico sin selector de ejecuciones
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Petición:** Predecir un día para varios distritos, conservar la tabla como histórico para revisar fallos por hora y eliminar la consulta mediante selector, mostrando solo predicciones existentes del usuario.
+
+**Cálculo:** Selector múltiple propio del día completo; el selector de distrito de la consulta horaria se conserva. Inferencia en un lote por modelo, usando claves distrito + instante en probabilidades, meteorología y observaciones. Límite máximo 21 × 25 casillas. Cero observado y medición/observación ausentes siguen separados. CLI admite varios códigos en --distrito.
+
+**Histórico:** Guardar los días calculados en la sesión del navegador, fusionando por distrito-instante y actualizando una misma clave sin duplicarla. La tabla de Acumulación diaria acumula todas las horas hasta la más avanzada reproducida; pausar o retroceder no borra filas. Reiniciar restablece el progreso visible, no las predicciones guardadas. Se protege el cambio de fecha para no heredar el deslizador de otro día.
+
+**Interfaz:** Título «Predicciones publicadas de este día». El bloque entero se oculta sin predicciones para la fecha. Retirar selector de ejecuciones/modelos y actualización de publicaciones externas; no consultar otro modelo ni reiniciar Spark en la reproducción. El mapa y las otras vistas se mantienen. No se eliminan scripts, modelos, checkpoints ni datos originales.
+
+**Verificación:** 31 pruebas acotadas aprobadas: dos distritos a la misma hora sin colisiones, cardinalidad, selección vacía, fusión idempotente, conservación al retroceder y aislamiento de fecha. No se ejecutó otra inferencia Spark real ni una revisión visual. El almacenamiento es de sesión, no un registro permanente en disco.
+
+
+### DEC-056 — Comprobación única del dashboard y CI preparada
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Continuación:** Avanzar desde las funcionalidades A–F a calidad e integración del roadmap, sin nuevos controles, pestañas ni cambios del dashboard.
+
+**Implementación:** Ejecutor único `tests/run_dashboard_checks.py` con ocho módulos y regresión JavaScript. Nueva prueba HTTP que recorre predicción diaria de dos distritos, histórico, enlace, reproducción y conservación al retroceder; usa predictor y agregados sintéticos. Añadir workflow de GitHub Actions para push/PR/manual con Python 3.10, Node 24, dependencias existentes y el mismo ejecutor. No añadir librerías de pruebas ni ejecutar Spark.
+
+**Reproducibilidad:** Las pruebas usan únicamente entradas sintéticas y los dos archivos públicos necesarios de catálogo/cartografía. Comprobar el comando en una copia temporal de código/configuración/pruebas que excluye todos los datos procesados, modelos, métricas y ejecuciones. No mover ni eliminar originales.
+
+**Resultado comprobado:** 55 pruebas Python y regresión JavaScript aprobadas en workspace y copia aislada, en menos de cuatro segundos para cada conjunto Python. Esto no sustituye una inspección visual ni una inferencia real del modelo multidistrito.
+
+**Estado remoto:** CI configurada localmente, no ejecutada en GitHub. Ningún commit ni push. La primera ejecución remota depende de versionar y subir el conjunto de cambios del dashboard y la reorganización de src preexistente. Se mantiene esa casilla pendiente en el roadmap.
+
+
+### DEC-057 — Limpieza aprobada del monitor retirado y ejecuciones duplicadas
+
+**Fecha:** 4 de diciembre de 2026.
+
+**Autorización:** El usuario aprobó con «Hagamoslo» el inventario presentado en reports/limpieza/inventario_limpieza.json. La propuesta se había validado en una copia temporal antes de solicitar autorización.
+
+**Eliminaciones:** Módulo backend/dashboard_streaming.py del antiguo monitor y seis pruebas específicas de sus controles/lecturas retirados. Copia presentacion_poisson_nueva y dos ejecuciones de streaming/dashboard, contrastadas con la principal por SHA-256 de manifiesto, estado, predicciones, cierres e historial. Retirar caches de src/tests, log LaTeX, context.py sin referencias, src/.gitkeep y templates vacío.
+
+**Código activo:** Renombrar dashboard_streaming_views.py a dashboard_history_views.py y test_dashboard_streaming.py a test_dashboard_history.py, conservando el histórico real y su prueba vigente. Actualizar imports, ejecutor de pruebas y referencias actuales. No modificar la interfaz, cálculos, modelos ni datos originales.
+
+**Preservación:** Mantener presentacion_poisson con su evaluación y checkpoints, todos los paneles/modelos/comparaciones, productor 05 y pruebas de Spark ML y Structured Streaming. Mantener informes, presentación, memoria y cambios locales preexistentes fuera de la lista aprobada. No realizar commits, resets ni pushes.
+
+**Validación:** 49 pruebas Python y comprobación JavaScript aprobadas en el workspace limpio. Sin referencias a los módulos retirados en código, tests, CI o guías actuales. Aproximadamente 14 MiB en disco identificados en el inventario de eliminación. Inventario marcado como aplicado y validado.

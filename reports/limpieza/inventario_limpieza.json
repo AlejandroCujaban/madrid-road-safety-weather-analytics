@@ -1,0 +1,108 @@
+{
+  "estado": "aplicada_y_validada",
+  "sin_eliminaciones_en_workspace": false,
+  "eliminar": [
+    {
+      "ruta": "data/processed/streaming/presentacion_poisson_nueva",
+      "archivos": 592,
+      "bytes": 2592269,
+      "bytes_en_disco": 4505600
+    },
+    {
+      "ruta": "data/processed/streaming/dashboard",
+      "archivos": 1182,
+      "bytes": 5183864,
+      "bytes_en_disco": 9003008
+    },
+    {
+      "ruta": "src/__pycache__",
+      "archivos": 73,
+      "bytes": 464773,
+      "bytes_en_disco": 606208
+    },
+    {
+      "ruta": "src/backend/__pycache__",
+      "archivos": 43,
+      "bytes": 275810,
+      "bytes_en_disco": 356352
+    },
+    {
+      "ruta": "src/frontend/__pycache__",
+      "archivos": 6,
+      "bytes": 62474,
+      "bytes_en_disco": 73728
+    },
+    {
+      "ruta": "tests/__pycache__",
+      "archivos": 22,
+      "bytes": 148143,
+      "bytes_en_disco": 192512
+    },
+    {
+      "ruta": "reports/avance_dashboard/informe_avance_dashboard.log",
+      "archivos": 1,
+      "bytes": 15164,
+      "bytes_en_disco": 16384
+    },
+    {
+      "ruta": "context.py",
+      "archivos": 1,
+      "bytes": 1940,
+      "bytes_en_disco": 4096
+    },
+    {
+      "ruta": "src/.gitkeep",
+      "archivos": 1,
+      "bytes": 0,
+      "bytes_en_disco": 0
+    },
+    {
+      "ruta": "templates",
+      "archivos": 0,
+      "bytes": 0,
+      "bytes_en_disco": 0
+    }
+  ],
+  "codigo_obsoleto": "src/backend/dashboard_streaming.py",
+  "pruebas_obsoletas": 6,
+  "renombrar": {
+    "src/frontend/dashboard_streaming_views.py": "src/frontend/dashboard_history_views.py",
+    "tests/test_dashboard_streaming.py": "tests/test_dashboard_history.py"
+  },
+  "actualizar_imports": [
+    "src/frontend/dashboard.py",
+    "tests/test_dashboard_day_prediction.py",
+    "tests/run_dashboard_checks.py"
+  ],
+  "preservar": [
+    "data/processed/streaming/presentacion_poisson",
+    "datos originales",
+    "paneles y agregados activos",
+    "todos los modelos y comparaciones",
+    "05-streaming.py y pruebas de Spark",
+    "informes, presentación, memoria y cambios locales no incluidos"
+  ],
+  "parche_revision": "/tmp/limpieza_dashboard_propuesta.patch",
+  "verificacion_copia_temporal": "aprobada",
+  "pruebas_resultantes": 49,
+  "interprete_verificacion": ".venv/bin/python",
+  "autorizacion": "Usuario: Hagamoslo",
+  "fecha_aplicacion_utc": "2026-12-04T12:22:09.360021+00:00",
+  "rutas_eliminadas": [
+    "data/processed/streaming/presentacion_poisson_nueva",
+    "data/processed/streaming/dashboard",
+    "src/__pycache__",
+    "src/backend/__pycache__",
+    "src/frontend/__pycache__",
+    "tests/__pycache__",
+    "reports/avance_dashboard/informe_avance_dashboard.log",
+    "context.py",
+    "src/.gitkeep",
+    "templates"
+  ],
+  "codigo_obsoleto_eliminado": "src/backend/dashboard_streaming.py",
+  "verificacion_workspace": "49 pruebas Python y comprobación JavaScript aprobadas",
+  "fecha_validacion_utc": "2026-12-04T12:23:27.633905+00:00",
+  "eliminaciones_pendientes": [],
+  "datos_originales_modelos_informes_preservados": true
+}

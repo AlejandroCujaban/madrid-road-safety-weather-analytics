@@ -9,6 +9,7 @@ from pyspark.ml.functions import vector_to_array
 from pyspark.sql import functions as F
 
 from script_modules import load_script
+from replay_poisson import SCHEMA as POISSON_SCHEMA, forecast_poisson
 
 with_calendar = load_script("02.1-build_district_hour_panel").with_calendar
 baseline = load_script("03.1-train_ayuntamiento_lr_calendario")
@@ -19,6 +20,9 @@ ARTIFACT = PROCESSED / "03.4-ayuntamiento_gbt_calendario"
 # Permite reanudar una demostración creada con la numeración anterior.
 if not ARTIFACT.exists() and (PROCESSED / "04.4-gbt_a").exists():
     ARTIFACT = PROCESSED / "04.4-gbt_a"
+GBT_ARTIFACT = ARTIFACT
+POISSON_ARTIFACT = PROCESSED / "03.6-ayuntamiento_conteo_horario"
+MODEL_NAME = "GBT-A"
 CALENDAR = "hora long, cod_distrito int"
 OBSERVED = CALENDAR + ", llegada long, tipo string, cantidad int"
 
@@ -68,6 +72,9 @@ def save_csv(path, value, replace=False):
 # POR QUÉ: El instante absoluto identifica la ventana incluso en los cambios de hora.
 # ==============================================================================
 def forecast(calendar):
+    if MODEL_NAME == "GLM_CONTEO_A":
+        threshold = json.loads((ARTIFACT / "metricas.json").read_text())["umbral"]
+        return forecast_poisson(calendar, ARTIFACT, threshold)
     model = PipelineModel.load(str(ARTIFACT / "GBT_A"))
     threshold = json.loads((ARTIFACT / "metricas.json").read_text())["umbral"]
     calendar = with_calendar(calendar.withColumn("fecha_hora", F.timestamp_seconds("hora")))
@@ -166,7 +173,8 @@ def start_queries(spark, root, districts, first):
         snapshot(root, "cerradas", consolidate(rows, predictions, previous), epoch)
 
     source = spark.readStream.option("maxFilesPerTrigger", 1).option("mode", "FAILFAST")
-    calendar = source.schema(CALENDAR).json(str(root / "calendario"))
+    schema = POISSON_SCHEMA if MODEL_NAME == "GLM_CONTEO_A" else CALENDAR
+    calendar = source.schema(schema).json(str(root / "calendario"))
     events = source.schema(OBSERVED).json(str(root / "accidentes"))
     pred = forecast(calendar).writeStream.foreachBatch(write_forecast)
     obs = aggregate(events).writeStream.outputMode("update").foreachBatch(write_observed)

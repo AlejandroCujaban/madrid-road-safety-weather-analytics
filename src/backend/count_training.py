@@ -192,6 +192,8 @@ def train_models(data, setup, threshold):
     results, models, columns = {}, {}, []
     valid = data[1]
     for name, grid, build in model_grid(setup["variables"]):
+        if setup.get("familias") and name not in setup["familias"]:
+            continue
         result, model = fit_family(name, grid, build, data, setup)
         code = MODEL_CODES[name]
         pred = model.transform(valid)

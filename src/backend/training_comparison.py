@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PROCESSED = ROOT / 'data/processed'
 REPORT = ROOT / 'reports/comparacion_entrenamientos.csv'
 from project_paths import AYUNTAMIENTO, AEMET as AEMET_ROOT

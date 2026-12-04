@@ -12,7 +12,7 @@ import plotly.graph_objects as go
 from project_paths import AYUNTAMIENTO
 from eda_datasets import inventory, inventory_html, inventory_chart, chart, render_report
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 ACCIDENTS = AYUNTAMIENTO / "01-accidentes_meteorologia_ayuntamiento.csv"
 PANEL = AYUNTAMIENTO / "02-panel_distrito_hora.csv"
 OUTPUT = ROOT / "reports/eda/ayuntamiento/eda.html"

@@ -1,7 +1,7 @@
 """Rutas compartidas de las dos fuentes y de la demostración."""
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PROCESSED = ROOT / 'data/processed'
 AYUNTAMIENTO = PROCESSED / 'train/ayuntamiento'
 AEMET = PROCESSED / 'train/aemet'

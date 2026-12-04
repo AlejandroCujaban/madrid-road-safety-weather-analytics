@@ -69,36 +69,56 @@ Esta rama no cambia la granularidad ni los modelos de las fases siguientes. [Gu�
 
 ## Fase 5 — Dashboard con Plotly Dash
 
-- [x] Disponer de dos EDA independientes con Plotly. [Ayuntamiento](../reports/eda/ayuntamiento/eda.html) · [AEMET](../reports/eda/aemet/eda.html) · [Código Ayuntamiento](../src/eda_ayuntamiento.py) · [Código AEMET](../src/eda_aemet.py)
-- [ ] Crear la aplicación Dash con una estructura sencilla. Revisar y reutilizar agregaciones y figuras del EDA V2. Consumir agregaciones preparadas y resultados de Spark, evitando duplicar transformaciones o invocar Spark en cada callback.
+**Estado a 4 de diciembre de 2026.** Vistas descriptivas A–D disponibles y aceptadas por el usuario tras ajustar filtros, mapas y reproducción histórica. Se incorpora la primera versión de Predicción interactiva con las regresiones guardadas 03.1 y 04.1. La tabla de Acumulación diaria conserva únicamente las predicciones calculadas del usuario, por fecha y distritos, sin nueva pestaña, mapa ni temporizador. Structured Streaming se demuestra separadamente con el script 05. [Guía local](user_guide.md).
+
+- [x] Disponer de dos EDA independientes con Plotly. [Ayuntamiento](../reports/eda/ayuntamiento/eda.html) · [AEMET](../reports/eda/aemet/eda.html) · [Código Ayuntamiento](../src/backend/eda_ayuntamiento.py) · [Código AEMET](../src/backend/eda_aemet.py)
+- [x] Crear la aplicación Dash con una estructura sencilla. Revisar y reutilizar agregaciones y figuras del EDA V2. Consumir agregaciones preparadas y resultados de Spark, evitando duplicar transformaciones o invocar Spark en cada callback.
 
 ### A — Calidad de estaciones meteorológicas
 
-- [ ] Mostrar un mapa de estaciones, su calidad y disponibilidad, y una matriz estación × variable. Mostrar porcentajes de mediciones válidas, ausentes, no finitas o anómalas, un ranking de estaciones con más incidencias y su distribución territorial. Evaluar cada magnitud sin asumir que corresponde a un sensor físico independiente.
+- [x] Mostrar un mapa de estaciones, su calidad y disponibilidad, y una gráfica de disponibilidad con filtros de variable y estaciones (en sustitución de la matriz conjunta, por petición del equipo). Mostrar porcentajes de mediciones válidas, ausentes, no finitas o anómalas, un ranking de estaciones con más incidencias y su distribución territorial. Evaluar cada magnitud sin asumir que corresponde a un sensor físico independiente.
+
+**Etapa 3 implementada.** Calidad de las siete magnitudes municipales sobre casillas publicadas H01–H24, con fecha de origen y sin extrapolar archivos o meses ausentes. Los límites de plausibilidad se reutilizan del modelo para cuatro variables; no se introducen nuevos límites para las demás. Mapa local, disponibilidad filtrable, ranking y desglose de estados disponibles; revisión visual pendiente. [Reglas y ejecución](user_guide.md#dashboard-local--etapa-3-meteorología-y-calidad).
 
 ### B — Distribución geográfica de accidentes
 
-- [ ] **B1. Mapa de concentración por distrito.** Mostrar recuentos por distrito con filtros por fecha, día de la semana y hora.
-- [ ] **B2. Mapa animado de acumulación diaria.** Para la fecha elegida, colorear progresivamente en rojo los 21 distritos conforme se acumulan accidentes durante las horas. Incluir selector de fecha, control de hora, reproducción, pausa y reinicio. Graduar la intensidad según el total acumulado y mostrar distrito, accidentes de la hora y acumulado diario. Usar agregaciones distritales en la primera versión y admitir tanto datos históricos como resultados de la reproducción en streaming.
+- [x] **B1. Mapa de concentración por distrito.** Mostrar recuentos por distrito con filtros por fecha, día de la semana y hora.
+- [x] **B2. Mapa animado de acumulación diaria.** Para la fecha elegida, colorear progresivamente en rojo los 21 distritos conforme se acumulan accidentes durante las horas. Incluir selector de fecha, control de hora, reproducción, pausa y reinicio. Graduar la intensidad según el total acumulado y mostrar distrito, accidentes de la hora y acumulado diario. Usar agregaciones distritales en la primera versión y admitir tanto datos históricos como resultados de la reproducción en streaming.
+
+**Etapa 2 implementada (3 de diciembre de 2026).** B1 y versión histórica de B2 disponibles en Dash, con tema claro/oscuro, escala diaria fija y pasos por hora física, incluidos cambios de hora. Ocho pruebas de dashboard/mapas aprobadas y acumulados contrastados con días reales. La versión histórica fue aceptada por el usuario; sus controles se reutilizan para el contraste de predicciones publicadas. El mapa histórico conserva su fuente batch y la tabla utiliza el histórico calculado en Predicción. [Comandos](user_guide.md#dashboard-local--etapa-2-mapas).
+
+**Continuación de etapa 2.** Controles propios de Dash para reproducir, pausar, reiniciar y seleccionar la hora, con fecha, paso y acumulado visibles. Cambio de día en pausa, parada automática al final y consulta de recuentos una vez por fecha. Dieciséis pruebas de dashboard, mapas y EDA aprobadas. La reproducción histórica fue revisada con el usuario; la tabla del histórico de predicciones se integra junto al mapa existente.
 
 ### C — Accidentes y precipitación
 
-- [ ] Comparar precipitación positiva, precipitación cero y medición ausente. Mostrar en cada grupo el número de accidentes, el número de franjas distrito-hora y la proporción con accidentes sobre las franjas del grupo. Interpretar las diferencias como asociaciones descriptivas.
+- [x] Comparar precipitación positiva, precipitación cero y medición ausente. Mostrar en cada grupo el número de accidentes, el número de franjas distrito-hora y la proporción con accidentes sobre las franjas del grupo. Interpretar las diferencias como asociaciones descriptivas.
+
+**Etapa 3 verificada.** Gráfico y tabla con denominadores del panel, más un grupo separado para valores inválidos. Los grupos conservan 1.411.179 franjas, 151.712 accidentes y 138.954 positivas. Veintiuna pruebas de dashboard, mapas, meteorología y EDA aprobadas; callbacks nuevos HTTP 200 con datos reales. La vista es retrospectiva y descriptiva.
+
+**Ampliación de calidad (4 de diciembre de 2026).** Evolución semanal, mensual o anual de incidencias por estado disponible en Calidad meteorológica → Incidencias, sobre publicaciones y con huecos sin imputación. 26 pruebas aprobadas; revisión visual pendiente.
 
 ### D — Evolución temporal
 
-- [ ] Mostrar series con agregación seleccionable anual, mensual y semanal y filtros por distrito y periodo, para comparar tendencias y estacionalidad.
+- [x] Mostrar series con agregación seleccionable anual, mensual y semanal y filtros por distrito y periodo, para comparar tendencias y estacionalidad.
 
 ### E — Predicción interactiva
 
-- [ ] Permitir seleccionar distrito, fecha y hora e introducir temperatura, precipitación, humedad, viento y las demás variables utilizadas. Consultar los modelos Spark ML guardados y evaluados y mostrar la probabilidad del modelo histórico, la del meteorológico, su diferencia y el contexto de la estimación, incluido el carácter retrospectivo del escenario cuando corresponda.
+- [x] Permitir seleccionar distrito, fecha y hora e introducir temperatura, precipitación, humedad, viento y las demás variables utilizadas. Consultar los modelos Spark ML guardados y evaluados y mostrar la probabilidad del modelo histórico, la del meteorológico, su diferencia y el contexto de la estimación, incluido el carácter retrospectivo del escenario cuando corresponda.
 
-### F — Monitorización en streaming
+**Primera versión (4 de diciembre de 2026).** Pestaña Predicción con controles propios y botón de consulta. Compara probabilidad de las regresiones de calendario (03.1) y meteorología (04.1), mostrando diferencia en puntos porcentuales e imputaciones. Reutiliza una sesión y modelos cargados tras la primera consulta; no entrena. Calendario Europe/Madrid, lunes=1; se rechazan horas inexistentes y ambiguas. El escenario meteorológico se identifica como retrospectivo. Doce pruebas de formulario y aplicación aprobadas y una consulta real a ambos pipelines comprobada; revisión visual de la pestaña pendiente. No incluye selección entre todos los algoritmos ni predicción meteorológica anticipada.
 
-- [ ] Identificar la vista como **streaming simulado con datos históricos de 2026**. Incluir controles para iniciar, pausar y reiniciar la reproducción y consultar el instante simulado.
-- [ ] Mostrar estado del flujo, eventos procesados, resultados por distrito y hora, predicciones, comparación posterior con accidentes registrados y actualización del mapa diario de acumulación. Consultar periódicamente las salidas incrementales de Spark, sin cargar el panel completo ni reentrenar en cada actualización.
+**Día completo.** Botón en Predicción con selección múltiple y curva/tabla para las 23/24/25 horas físicas de cada distrito y fecha. Calendario por defecto; meteorología histórica horaria opcional y retrospectiva. Inferencia en lote sin entrenamiento. Al abrir Acumulación diaria, su tabla conserva el histórico de las horas reproducidas para los distritos calculados, sin mezclarlas con otra ejecución. Consulta real de calendario comprobada para 24 horas; revisión visual pendiente.
 
-**Dependencias.** A–D pueden desarrollarse sobre los datos y agregados históricos mientras avanzan los modelos y el flujo. E requiere ambos modelos guardados y evaluados. F y el modo streaming de B2 dependen de las salidas incrementales de la fase 4.
+**Relación con B2 histórico.** Tras calcular una predicción, se contrasta la decisión al umbral guardado con los accidentes del distrito y hora objetivo. Un botón abre Acumulación diaria en la fecha calculada y recuerda distrito y hora objetivo. Sin datos históricos no se evalúa el acierto. La comparación meteorológica sigue siendo retrospectiva; esta integración no conecta Structured Streaming.
+
+### F — Histórico de predicciones integrado en Acumulación diaria
+
+- [x] Reutilizar los controles existentes y mostrar únicamente predicciones calculadas para el día seleccionado, sin otra pestaña ni selector de modelos/ejecuciones.
+- [x] Conservar el contraste de las horas ya reproducidas y los distritos predichos, identificando aciertos y fallos por casilla, sin consultas en segundo plano.
+
+**Simplificación solicitada por el usuario.** La tabla se titula «Predicciones publicadas de este día» y permanece oculta si no hay predicciones diarias para esa fecha. El histórico de la sesión conserva fechas y distritos; recalcular actualiza claves sin duplicarlas. Pausar o retroceder no borra filas; Reiniciar vuelve al principio del contraste visible. Las publicaciones externas de streaming ya no se consultan desde esta tabla. El script 05 y sus artefactos se conservan para la demostración reproducible de Structured Streaming.
+
+**Dependencias.** A–D usan los agregados históricos. E requiere modelos guardados y evaluados; F reutiliza las predicciones calculadas en E. El productor de la fase 4 se mantiene independiente de la interfaz, conforme a la simplificación solicitada.
 
 - [ ] Añadir pruebas de integración al incorporar las vistas. Comprobar filtros y agregaciones, controles del mapa, inferencia con modelos guardados y actualización con salidas de un micro-lote.
 
@@ -106,7 +126,14 @@ Esta rama no cambia la granularidad ni los modelos de las fases siguientes. [Gu�
 
 - [x] Disponer de `AGENTS.md` con el contexto, las guías de programación y las pautas de pruebas, además del catálogo y la guía de ejecución batch y EDA. [Guía de ejecución](user_guide.md)
 - [ ] Consolidar las pruebas unitarias y de integración incorporadas durante las fases y ejecutarlas con datos sintéticos en GitHub Actions desde las primeras funcionalidades nuevas.
+  - [x] Unificar comprobaciones rápidas en `tests/run_dashboard_checks.py` y añadir integración HTTP del flujo de predicción multidistrito e histórico.
+  - [x] Preparar `.github/workflows/dashboard_checks.yml` con las mismas pruebas y sin datos procesados ni entrenamiento.
+  - [ ] Comprobar la primera ejecución remota en GitHub Actions después de versionar y subir los cambios.
+
 - [ ] Actualizar la documentación con comandos, entradas y salidas de ML, streaming y Dash. Verificar el recorrido reproducible desde una copia limpia con las fuentes locales.
 - [ ] Preparar la demostración completa y comprobar el cumplimiento académico con evidencia de entrenamiento, evaluación y reutilización en Spark ML, y de micro-lotes, resultados y recuperación en Structured Streaming. Mostrar en Dash las seis secciones con sus fuentes y dependencias.
 
 **Dependencias.** Las pruebas y la configuración de CI pueden avanzar con cada fase. La verificación de entrega integra los modelos, el flujo y el dashboard.
+
+
+**Cierre parcial de calidad (4 de diciembre de 2026).** 49 pruebas Python y regresión JavaScript aprobadas tanto en el workspace como en una copia aislada sin paneles, métricas ni modelos. La nueva integración usa datos sintéticos y predictor simulado; las inferencias reales documentadas siguen siendo comprobaciones separadas. Workflow de GitHub Actions preparado, sin ejecución remota confirmada. La revisión visual final y la demostración completa de Spark ML/Structured Streaming continúan pendientes.

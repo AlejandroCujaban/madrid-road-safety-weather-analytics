@@ -1,0 +1,11 @@
+dataset;variable;filas;nulos;porcentaje_nulos;no_numericos_presentes
+Panel municipal horario;temperatura;1411179;521039;36.92;0
+Panel municipal horario;precipitacion;1411179;914803;64.83;0
+Panel municipal horario;humedad_relativa;1411179;495685;35.13;0
+Panel municipal horario;radiacion_solar;1411179;983957;69.73;0
+Panel municipal horario;num_accidentes;1411179;0;0.0;0
+Panel municipal horario;label;1411179;0;0.0;0
+AEMET diarios originales;tmed;13822;1710;12.37;0
+AEMET diarios originales;prec;13822;208;1.5;252
+AEMET diarios originales;sol;13822;8202;59.34;0
+AEMET diarios originales;velmedia;13822;1782;12.89;0

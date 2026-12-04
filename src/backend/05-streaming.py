@@ -4,6 +4,7 @@ from datetime import date, datetime, time, timedelta
 import fcntl
 import hashlib
 import json
+import math
 import signal
 from threading import Event
 from pathlib import Path
@@ -18,9 +19,29 @@ panel_builder = load_script("02.1-build_district_hour_panel")
 ZONE = panel_builder.ZONE
 PANEL = panel_builder.OUTPUT
 from replay_stream import ARTIFACT, publish, save_json, save_csv, start_queries
+import replay_stream
+from replay_poisson import HISTORY_DAYS, calendar_messages, prepare_history
 baseline = load_script("03.1-train_ayuntamiento_lr_calendario")
 from project_paths import STREAMING as PROCESSED
 ROOT = baseline.ROOT
+MODEL_NAME = "GBT-A"
+
+
+# ==============================================================================
+# PASO 0: Elegir el artefacto sin mezclar checkpoints de modelos distintos
+# QUÉ: Usar Poisson A por defecto en CLI y conservar GBT con --modelo gbt.
+# POR QUÉ: Poisson necesita historial anterior; los resultados GBT siguen siendo reproducibles.
+# ==============================================================================
+def configure_model(name):
+    global ARTIFACT, MODEL_NAME
+    MODEL_NAME = "GLM_CONTEO_A" if name == "poisson" else "GBT-A"
+    ARTIFACT = replay_stream.POISSON_ARTIFACT if name == "poisson" else replay_stream.GBT_ARTIFACT
+    replay_stream.ARTIFACT = ARTIFACT
+    replay_stream.MODEL_NAME = MODEL_NAME
+
+
+def model_directory():
+    return ARTIFACT / ("modelo" if MODEL_NAME == "GLM_CONTEO_A" else "GBT_A")
 
 
 # ==============================================================================
@@ -84,6 +105,7 @@ def status(root, state):
     instant = max([r["emision"] for r in issued] + [r["revelacion"] for r in rows], default=None)
     groups = sum(r["eventos_accidentes"] for r in rows)
     result = {"demostracion": __doc__, "estado": state, "horas_cerradas": len(closed),
+              "modelo": issued[0]["modelo"] if issued else MODEL_NAME,
               "ventanas_distrito_cerradas": len(rows), "horas_emitidas": len(predictions),
               "hora_simulada": datetime.fromtimestamp(instant, ZONE).isoformat() if instant else None,
               "ultimo_lote_calendario": issued[0]["lote_predicciones"] if issued else None,
@@ -105,6 +127,8 @@ def replay(spark, root, hours, districts, stop_after):
     previous_term = signal.signal(signal.SIGTERM, lambda *_: stop.set())
     queries = []
     try:
+        if MODEL_NAME == "GLM_CONTEO_A":
+            prepare_history(spark, root, PANEL, hours[0], districts)
         panel = spark.read.parquet(str(PANEL)).filter(F.col("anio") == 2026)
         queries = start_queries(spark, root, districts, hours[0])
         for query in queries:
@@ -136,6 +160,8 @@ def replay(spark, root, hours, districts, stop_after):
 # ==============================================================================
 def process_hour(root, hour, districts, queries, panel, stop):
     calendar = [{"hora": hour, "cod_distrito": d} for d in districts]
+    if MODEL_NAME == "GLM_CONTEO_A":
+        calendar = calendar_messages(root, hour, districts)
     deliver(root, "calendario", hour, calendar, queries[0])
     if not (root / "predicciones" / f"{hour}.json").is_file():
         raise ValueError("Falta la emisión de esta hora.")
@@ -173,18 +199,32 @@ def reconcile(spark, root, hours, districts):
         if [r["cod_distrito"] for r in rows] != districts or len(pred) != len(rows):
             raise ValueError("Cardinalidad de salida incorrecta.")
         for row, issued in zip(rows, pred):
-            d = row["cod_distrito"]
-            n, label = expected[hour, d]
-            totals[d] += n
-            if (row["hora"] != hour or any(row[k] != v for k, v in issued.items())
-                    or not 0 <= row["probabilidad"] <= 1
-                    or row["prediccion"] != int(row["probabilidad"] > threshold)
-                    or row["acierto"] != int(row["prediccion"] == label)
-                    or (row["num_accidentes"], row["observado"], row["acumulado"]) != (n, label, totals[d])
-                    or not row["emision"] == hour < row["revelacion"] == hour + 3600):
-                raise ValueError(f"Diferencia de conciliación: {hour}, distrito {d}")
+            reconcile_row(row, issued, expected, totals, threshold, hour)
         all_rows.extend(rows)
     return all_rows
+
+
+# ==============================================================================
+# PASO 5.1: Comprobar la predicción publicada y la procedencia de su historial
+# QUÉ: Validar etiqueta, acumulado y, en Poisson, conversión y corte temporal.
+# POR QUÉ: Conciliar recuentos no basta para detectar una emisión con datos futuros.
+# ==============================================================================
+def reconcile_row(row, issued, expected, totals, threshold, hour):
+    district = row["cod_distrito"]
+    count, label = expected[hour, district]
+    totals[district] += count
+    if (row["hora"] != hour or any(row[k] != v for k, v in issued.items())
+            or not 0 <= row["probabilidad"] <= 1 or row["modelo"] != MODEL_NAME
+            or row["prediccion"] != int(row["probabilidad"] > threshold)
+            or row["acierto"] != int(row["prediccion"] == label)
+            or (row["num_accidentes"], row["observado"], row["acumulado"]) != (count, label, totals[district])
+            or not row["emision"] == hour < row["revelacion"] == hour + 3600):
+        raise ValueError(f"Diferencia de conciliación: {hour}, distrito {district}")
+    if MODEL_NAME == "GLM_CONTEO_A":
+        rate = row["recuento_esperado"]
+        if (rate < 0 or row["historial_hasta"] != hour - 3600
+                or not math.isclose(row["probabilidad"], 1 - math.exp(-rate), abs_tol=1e-12)):
+            raise ValueError("La conversión Poisson o el corte histórico no coinciden.")
 
 
 # ==============================================================================
@@ -195,11 +235,11 @@ def reconcile(spark, root, hours, districts):
 def validate(spark, root, hours, districts):
     rows = reconcile(spark, root, hours, districts)
     scores = [(r["observado"], r["probabilidad"], r["prediccion"]) for r in rows]
-    frame = spark.createDataFrame(scores, "label int, probabilidad_gbt double, prediccion_gbt int")
-    result = evaluate(frame, "gbt")
+    frame = spark.createDataFrame(scores, "label int, probabilidad_flujo double, prediccion_flujo int")
+    result = evaluate(frame, "flujo")
     if not any(r["observado"] for r in rows):
         result["pr_auc"] = None
-    result.update(modelo="GBT-A", umbral=json.loads((ARTIFACT / "metricas.json").read_text())["umbral"],
+    result.update(modelo=MODEL_NAME, umbral=json.loads((ARTIFACT / "metricas.json").read_text())["umbral"],
                   franjas=len(rows), accidentes=sum(r["num_accidentes"] for r in rows),
                   fecha=datetime.fromtimestamp(hours[0], ZONE).date().isoformat(),
                   franjas_cero=sum(r["observado"] == 0 for r in rows), diferencias_batch=0)
@@ -219,15 +259,36 @@ def validate(spark, root, hours, districts):
 # POR QUÉ: Un requisito ausente no debe dejar una carpeta de streaming vacía.
 # ==============================================================================
 def check_inputs():
-    for path in (PANEL, ARTIFACT / "GBT_A" / "metadata", ARTIFACT / "metricas.json"):
+    step = "03.6 --solo-poisson" if MODEL_NAME == "GLM_CONTEO_A" else "03.4"
+    for path in (PANEL, model_directory() / "metadata", ARTIFACT / "metricas.json"):
         if not path.exists():
-            raise ValueError(f"Falta {path}. Ejecuta los pasos 02 y 03.4 antes del streaming.")
+            raise ValueError(f"Falta {path}. Ejecuta los pasos 02 y {step} antes del streaming.")
     metrics = json.loads((ARTIFACT / "metricas.json").read_text(encoding="utf-8"))
+    if MODEL_NAME == "GLM_CONTEO_A":
+        check_poisson_metadata(metrics)
+        print(f"Panel: {PANEL}\nModelo: {model_directory()}\nUmbral fijo: {metrics['umbral']:.6f}")
+        return
     if (metrics.get("modelo") != "GBT_A" or metrics.get("con_meteorologia") is not False
             or metrics.get("anios_entrenamiento") != list(range(2019, 2025))
             or metrics.get("validacion") != 2025 or not 0 < metrics.get("umbral", 0) < 1):
         raise ValueError("Se requiere GBT_A sin meteorología, ajustado con 2019–2024 y validado en 2025.")
-    print(f"Panel: {PANEL}\nModelo: {ARTIFACT / 'GBT_A'}\nUmbral fijo: {metrics['umbral']:.6f}")
+    print(f"Panel: {PANEL}\nModelo: {model_directory()}\nUmbral fijo: {metrics['umbral']:.6f}")
+
+
+# ==============================================================================
+# PASO 7.1: Rechazar otro nivel, clima contemporáneo o un modelo no seleccionado
+# QUÉ: Exigir el GLM horario de todos los distritos sin meteorología.
+# POR QUÉ: No se puede aplicar el ganador retrospectivo B como predicción anticipada.
+# ==============================================================================
+def check_poisson_metadata(metrics):
+    from count_experiments import feature_spec
+    if (metrics.get("nivel") != "horario" or metrics.get("distrito") != "todos"
+            or metrics.get("meteorologia") != "sin meteorología"
+            or metrics.get("mejor_por_validacion") != "GLM Poisson"
+            or metrics.get("anios_entrenamiento") != list(range(2019, 2025))
+            or metrics.get("validacion") != 2025 or not 0 < metrics.get("umbral", 0) < 1
+            or metrics.get("variables") != feature_spec("horario", None, None)):
+        raise ValueError("Se requiere el Poisson A horario seleccionado en 2025, sin meteorología.")
 
 
 # ==============================================================================
@@ -237,7 +298,7 @@ def check_inputs():
 # ==============================================================================
 def model_fingerprint():
     digest = hashlib.sha256()
-    paths = [ARTIFACT / "metricas.json", *sorted((ARTIFACT / "GBT_A").rglob("*"))]
+    paths = [ARTIFACT / "metricas.json", *sorted(model_directory().rglob("*"))]
     for path in paths:
         if path.is_file():
             digest.update(str(path.relative_to(ARTIFACT)).encode("utf-8"))
@@ -257,10 +318,12 @@ def parse_args():
     parser.add_argument("accion", choices=["comprobar", "estado", "nueva", "reanudar", "validar"])
     parser.add_argument("fecha", type=date.fromisoformat)
     parser.add_argument("--salida", type=Path)
+    parser.add_argument("--modelo", choices=["poisson", "gbt"], default="poisson")
     parser.add_argument("--hasta-hora", type=int, help="Parar tras N horas físicas cerradas del día")
     args = parser.parse_args()
     hours, districts = day_hours(args.fecha), catalog()
-    root = (args.salida or PROCESSED / "05-streaming" / str(args.fecha)).resolve()
+    folder = "05-streaming-poisson" if args.modelo == "poisson" else "05-streaming"
+    root = (args.salida or PROCESSED / folder / str(args.fecha)).resolve()
     if args.hasta_hora is not None and not 1 <= args.hasta_hora <= len(hours):
         parser.error("El límite de horas queda fuera del día.")
     return parser, args, root, hours, districts
@@ -272,8 +335,11 @@ def parse_args():
 # POR QUÉ: Los checkpoints y las salidas pertenecen a una fecha y un modelo fijos.
 # ==============================================================================
 def prepare_execution(root, day, action):
-    manifest = {"fecha": str(day), "modelo": "GBT-A", "version": 2,
+    manifest = {"fecha": str(day), "modelo": MODEL_NAME,
+                "version": 3 if MODEL_NAME == "GLM_CONTEO_A" else 2,
                 "modelo_sha256": model_fingerprint(), "panel": str(PANEL.resolve())}
+    if MODEL_NAME == "GLM_CONTEO_A":
+        manifest["historial_dias"] = HISTORY_DAYS
     if action == "nueva":
         root.mkdir(parents=True, exist_ok=False)
         save_json(root / "ejecucion.json", manifest)
@@ -312,6 +378,7 @@ def execute(args, root, hours, districts):
 def main():
     parser, args, root, hours, districts = parse_args()
     try:
+        configure_model(args.modelo)
         if args.accion == "estado":
             print((root / "estado.json").read_text(encoding="utf-8"))
             return

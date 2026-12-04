@@ -1,0 +1,125 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{geometry,graphicx,booktabs,xcolor,array,tabularx,microtype,caption}
+\usepackage{hyperref}
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.35em}
+\setlength{\emergencystretch}{3em}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\definecolor{azul}{HTML}{202E92}
+\hypersetup{colorlinks=true,urlcolor=azul,linkcolor=azul,
+ pdftitle={Informe de avance del dashboard de seguridad vial en Madrid},
+ pdfauthor={Oscar Alejandro Florez Cujaban}}
+\captionsetup{font=small,labelfont=bf,justification=centering}
+\begin{document}
+
+% Página 1: portada compacta; el límite total incluye esta página.
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+\includegraphics[width=0.65\textwidth,height=4.5cm,keepaspectratio]{escudo_universidad.png}
+\par\vspace{0.6cm}
+{\Large\textbf{UNIVERSIDAD DE MÁLAGA}\par}
+\vspace{0.3cm}
+{\large Escuela Técnica Superior de Ingeniería Informática\par}
+\vspace{1.1cm}
+{\Large\textbf{ASIGNATURA: Análisis Visual de Datos}\par}
+{\large (Visual Data Analysis)\par}
+\vspace{1cm}
+\rule{\textwidth}{0.5mm}
+\vspace{0.4cm}
+{\huge\textbf{Informe técnico:\\Avance del dashboard}\par}
+\vspace{0.4cm}
+{\large\textit{Seguridad Vial y Meteorología en Madrid}\par}
+\vspace{0.4cm}
+\rule{\textwidth}{0.5mm}
+\vfill
+\begin{minipage}[t]{0.49\textwidth}
+\raggedright
+\textbf{Autor:}\\
+Oscar Alejandro Florez Cujaban\\[0.2cm]
+\small Máster en Ingeniería Informática
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\textwidth}
+\raggedleft
+\textbf{Profesor:}\\
+Eduardo Guzman De Los Riscos\\[0.4cm]
+\textbf{Fecha:}\\
+4 de diciembre de 2026
+\end{minipage}
+\vfill
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+% Página 2: estado funcional y una captura identificada como imagen de desarrollo.
+{\Large\textbf{Estado actual y avance de la propuesta}}
+
+La propuesta del 19 de noviembre ya dispone de un dashboard local en Plotly Dash con seis pestañas: Resumen, Mapa por distrito, Acumulación diaria, Calidad meteorológica, Accidentes y lluvia y Predicción. La interfaz se ha ajustado con las observaciones del usuario, evitando mapas, controles y pestañas duplicados.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}p{3.4cm}Y@{}}
+\toprule
+\textbf{Sección} & \textbf{Estado actual}\\
+\midrule
+A. Estaciones & Mapa de las 21 estaciones seleccionadas, disponibilidad, ranking y desglose de calidad. Ya incluye evolución temporal de incidencias.\\
+B. Geografía & Mapa filtrable y acumulación diaria con reproducción, pausa, reinicio y control horario. Encuadre fijo, sin zoom manual.\\
+C. Lluvia & Comparación descriptiva entre lluvia, cero observado, ausencia e inválidos, con recuentos y denominadores.\\
+D. Series temporales & Series semanales, mensuales y anuales con filtros de periodo y distritos.\\
+E. Predicción & Consulta horaria y de día completo para varios distritos. Compara calendario y, opcionalmente, meteorología histórica.\\
+F. Histórico & Histórico de predicciones y aciertos integrado en Acumulación diaria. Se retiró el monitor independiente y su sondeo continuo.\\
+\bottomrule
+\end{tabularx}
+\endgroup
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.78\textwidth,height=7.6cm,keepaspectratio]{calidad_estaciones_desarrollo.png}
+\caption{Mapa de calidad meteorológica. Captura de desarrollo; no constituye una revisión visual final de todas las vistas.}
+\end{figure}
+
+\newpage
+% Página 3: funcionamiento, evidencia y límites reales del avance.
+{\Large\textbf{Predicción, comprobaciones y próximos pasos}}
+
+\textbf{Flujo de uso incorporado}
+
+\begin{figure}[h!]
+\centering
+\setlength{\fboxsep}{5pt}
+\begin{tabular}{@{}c@{\hspace{0.15cm}}c@{\hspace{0.15cm}}c@{\hspace{0.15cm}}c@{\hspace{0.15cm}}c@{}}
+\fcolorbox{azul}{blue!4}{\parbox[c][1.4cm][c]{0.23\textwidth}{\centering\small\textbf{Fecha y distritos}\\Uno o varios}}
+& $\longrightarrow$ &
+\fcolorbox{azul}{blue!4}{\parbox[c][1.4cm][c]{0.23\textwidth}{\centering\small\textbf{Predicción diaria}\\Probabilidades por hora}}
+& $\longrightarrow$ &
+\fcolorbox{azul}{blue!4}{\parbox[c][1.4cm][c]{0.23\textwidth}{\centering\small\textbf{Reproducción}\\Histórico de aciertos}}
+\end{tabular}
+\caption{Flujo funcional implementado. Esquema de elaboración propia.}
+\end{figure}
+
+El botón \textbf{Predecir día completo} calcula un lote de casillas distrito--hora con los modelos guardados, sin reentrenar. El calendario de Europe/Madrid conserva los días de 23, 24 o 25 horas. La consulta de una sola hora continúa disponible.
+
+En \textbf{Acumulación diaria}, la tabla \textit{Predicciones publicadas de este día} aparece únicamente si existen predicciones calculadas para la fecha. Identifica distrito, hora, probabilidad, decisión y coincidencia con lo registrado. Conserva las horas anteriores al pausar o retroceder y guarda el histórico durante la sesión. No incluye un selector de modelos o ejecuciones.
+
+\textbf{Evidencia de funcionamiento}
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item \textbf{55 pruebas Python y una comprobación JavaScript aprobadas}, también en una copia aislada sin paneles, métricas ni modelos locales. La integración HTTP prueba predicción multidistrito, navegación e histórico con entradas sintéticas.
+\item \textbf{Inferencia real comprobada:} consulta diaria de calendario para Centro, 15/03/2026, con 24 probabilidades. A las 12:00 devuelve 11,84\,\%, coincidente con la consulta individual.
+\item \textbf{CI preparada:} GitHub Actions utiliza el mismo comando local de pruebas. Su primera ejecución remota sigue pendiente de versionar y subir los cambios.
+\end{itemize}
+
+\textbf{Criterios y límites de interpretación}
+
+Las decisiones se contrastan con los accidentes de \emph{esa hora}, usando los umbrales guardados; no con el acumulado diario. Una observación ausente queda sin evaluar. La meteorología histórica es una comparación retrospectiva, no una predicción anticipada ni una prueba de causalidad; su ausencia no equivale a lluvia cero. Los cortes se mantienen: 2019--2024 para entrenamiento, 2025 para validación y 2026 reservado.
+
+El mapa reproduce agregados históricos y la tabla usa las predicciones calculadas en la interfaz. \textbf{No se presentan como una consulta en vivo de Structured Streaming.} Su demostración reproducible se conserva por separado en el script 05 y sus artefactos.
+
+\textbf{Trabajo pendiente}
+
+Completar la revisión visual de los cambios recientes, verificar una consulta real multidistrito con meteorología histórica, ejecutar CI en GitHub y cerrar la demostración académica conjunta de Spark ML y Structured Streaming. Las pruebas automáticas no sustituyen estas comprobaciones.
+
+\end{document}

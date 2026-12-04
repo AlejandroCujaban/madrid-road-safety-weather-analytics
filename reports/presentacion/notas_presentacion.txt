@@ -1,0 +1,106 @@
+DIAPOSITIVA 1
+PONENTE: Oscar. TIEMPO: 45 segundos.
+Elegimos los accidentes de Madrid porque permiten trabajar con datos reales con dimensión temporal y geográfica y combinarlos con meteorología. La pregunta concreta es estimar la probabilidad de al menos un accidente por distrito y hora; también exploramos el número esperado de accidentes.
+El objetivo técnico es recorrer todo el proceso: integrar las fuentes con PySpark, entrenar y comparar con Spark ML y reutilizar un modelo guardado en Structured Streaming. La meteorología es una hipótesis que contrastamos: no suponemos que necesariamente mejore las predicciones.
+PARA PREGUNTAS: las ejecuciones utilizan Spark en modo local. No hemos medido escalabilidad en un clúster. La unidad de predicción no es una persona ni un punto exacto de la ciudad.
+
+DIAPOSITIVA 2
+PONENTE: Oscar. TIEMPO: 1 minuto y 15 segundos.
+Partimos de tres fuentes originales: 355.639 registros de personas implicadas en accidentes, 238.459 filas meteorológicas municipales y 13.822 observaciones estación-día de AEMET. No sumamos estas cifras como si fueran observaciones equivalentes: cada fuente tiene una granularidad distinta.
+Para acceder a AEMET solicitamos una API key y la proporcionamos mediante una variable de entorno, fuera del código. Descargamos por meses, con caché para reanudar, y conservamos respuestas y metadatos. La descarga HTTP usa Python estándar.
+Cruzamos coordenadas con los polígonos oficiales de los distritos: en el inventario consultado hay cinco estaciones dentro del municipio, en Retiro, Fuencarral-El Pardo, Moncloa-Aravaca, Latina y Barajas. El mapa sombrea distritos con estación, no cobertura uniforme.
+PARA PREGUNTAS: filtrar por provincia habría incluido estaciones fuera del municipio. El inventario actual no garantiza reconstruir todas las estaciones cerradas o sus posiciones históricas. Las fuentes y sus derivados no tienen necesariamente el mismo periodo final.
+EVIDENCIA: reports/eda/ayuntamiento/resumen_datasets.json; reports/eda/aemet/resumen_datasets.json; data/aemet/01-estaciones/.
+
+DIAPOSITIVA 3
+PONENTE: Oscar. TIEMPO: 1 minuto y 15 segundos.
+La cobertura condicionó el trabajo. En el panel municipal falta precipitación en 914.803 filas, un 64,83 %, y temperatura en 521.039, un 36,92 %. No afirmamos que todo sea un fallo de sensores: también influyen la cobertura territorial y las uniones. La radiación solar falta en 983.957 filas, un 69,73 %.
+Null significa que no disponemos de un valor. No equivale a cero: null en precipitación no demuestra ausencia de lluvia. En los recuentos completamos las variables meteorológicas numéricas con la mediana de entrenamiento y añadimos un indicador de disponibilidad. Imputar permite calcular; no recupera la medición verdadera.
+El objetivo está completo, pero aproximadamente nueve de cada diez casillas no tienen accidentes. Por eso el porcentaje global de aciertos no es suficiente para evaluar.
+PARA PREGUNTAS: en AEMET diario original faltan 208 precipitaciones (1,50 %), 1.710 temperaturas medias (12,37 %) y 8.202 valores de insolación (59,34 %). Hay además 252 códigos presentes no numéricos en precipitación, incluidos códigos con significado como Ip. Estos porcentajes usan otro denominador.
+EVIDENCIA: reports/presentacion/calidad_datasets.csv. Ausencias medidas antes de imputar.
+
+DIAPOSITIVA 4
+PONENTE: Oscar. TIEMPO: 1 minuto y 15 segundos.
+Utilizamos PySpark, la interfaz Python de Spark, para preparar DataFrames. La consolidación existente produce 151.716 accidentes. El panel incluye 151.712 accidentes dentro de su dominio válido: no debemos confundir ese recuento con su número de casillas.
+Generamos todas las combinaciones distrito-hora, agregamos accidentes con groupBy y unimos mediante left join. Así conservamos las horas sin registros. Dentro del periodo acordado, la ausencia de registro se interpreta como cero accidentes registrados. Solo rellenamos ese recuento: la meteorología mantiene sus ausencias.
+Comprobamos la unicidad, las etiquetas y la conservación de recuentos, y guardamos la tabla en Parquet para que los modelos reutilicen la preparación. Parquet es un formato de almacenamiento por columnas con tipos y compresión; una salida Spark puede ser una carpeta con varios archivos.
+PARA PREGUNTAS: groupBy agrupa; join combina tablas por claves; withColumn crea o transforma columnas. Broadcast se usa para tablas pequeñas como el catálogo de distritos. Las inspecciones activan comprobaciones ante la evaluación diferida de Spark.
+TRANSICIÓN: Con el panel preparado, Antonios explicará el entrenamiento y su conexión con el streaming.
+EVIDENCIA: src/02.1-build_district_hour_panel.py.
+
+DIAPOSITIVA 5
+PONENTE: Antonios. TIEMPO: 1 minuto y 30 segundos.
+En Spark ML reunimos las transformaciones y el estimador en un pipeline. Primero codificamos categorías y construimos un vector llamado features. Fit aprende con los ejemplos de entrenamiento; transform aplica lo aprendido a otras filas. Guardamos el pipeline y comprobamos que su recarga mantiene las predicciones.
+Separar los años evita entrenar con el futuro: 2019–2024 para entrenamiento, 2025 para evaluación y comparación, y 2026 fuera del ajuste. Los árboles de clasificación seleccionan parámetros en 2024 y se reajustan hasta 2024; los recuentos seleccionan en 2025 y excluyen marzo de 2020 a junio de 2021 del entrenamiento.
+La regresión logística estima una probabilidad mediante pesos. Un árbol divide con preguntas sucesivas. Random forest combina muchos árboles; GBT, Gradient Boosted Trees, añade árboles secuenciales que corrigen el error del conjunto. La regresión lineal estima una cantidad; el GLM de Poisson estima un recuento esperado positivo.
+PARA PREGUNTAS: 0,20 accidentes es una media esperada, no una fracción física de accidente. El expediente y los datos del accidente futuro no son features. Los retardos de recuento terminan antes del periodo objetivo. Meteorología de la misma hora es retrospectiva; su desfase usa información anterior.
+EVIDENCIA: src/03.1-train_ayuntamiento_lr_calendario.py; src/count_training.py.
+
+DIAPOSITIVA 6
+PONENTE: Antonios. TIEMPO: 1 minuto.
+Estas cuatro variantes se evalúan en las mismas 183.960 casillas de 2025. PR-AUC resume la relación entre precision y recall al variar el umbral: mayor es mejor. No es el porcentaje de aciertos. Brier es la media de (probabilidad menos etiqueta) al cuadrado: menor es mejor. Evalúa el error probabilístico y no demuestra, por sí solo, una calibración perfecta.
+El GLM de Poisson con historial obtiene el mejor resultado de estas variantes. Para compararlo con clasificación convertimos su tasa lambda en probabilidad de al menos un accidente: 1 menos exp(-lambda), bajo un supuesto Poisson.
+Las diferencias son pequeñas. El historial reciente y la exclusión COVID también cambian respecto a los clasificadores; hace falta una comparación con las mismas entradas y filas para aislar la causa. No hay intervalos de confianza. Añadir meteorología al GLM mejora PR-AUC apenas 0,00062 y utiliza observaciones de la misma hora.
+PARA PREGUNTAS: precision = alertas acertadas / alertas; recall = casillas positivas detectadas / positivas. El umbral fijo es 0,096036, prevalencia del entrenamiento. No se optimizó para una decisión operativa. Las métricas AEMET de cinco distritos corresponden a otra población y no se incluyen en esta tabla.
+EVIDENCIA: reports/comparacion_entrenamientos.csv.
+
+DIAPOSITIVA 7
+PONENTE: Antonios. TIEMPO: 2 minutos con demostración.
+Seleccionamos Poisson A por su PR-AUC 2025 entre los modelos compatibles con emisión anticipada. B tiene una pequeña ventaja retrospectiva, pero usa clima de la misma hora. No cambiamos de ganador según el día de 2026.
+Al comienzo se congelan 35 días físicos anteriores. Cada hora se combinan calendario y el historial de cierres anteriores: retardos, medias y festivos con la misma definición del entrenamiento. Suponemos que una hora ya está disponible al cerrarla; un despliegue real necesitaría revisar los retrasos de publicación.
+Poisson emite el recuento esperado lambda y calculamos P(al menos uno) = 1 - exp(-lambda). No reentrenamos. Primero se publican 21 probabilidades y después se revelan y agregan los registros históricos mediante Structured Streaming. Historial_hasta es estrictamente anterior a hora. Se conserva la semilla con huella y se reconstruye el historial desde cierres confirmados tras reiniciar.
+EVIDENCIA ACTUAL: data/processed/streaming/presentacion_poisson/. Se detuvo tras dos horas, se reanudó en otro proceso y completó 24 horas, 504 casillas, 46 accidentes y 44 casillas positivas. La conciliación registra cero diferencias batch. Matriz: TP 22, FP 166, TN 294, FN 22. Precision 11,70 %, recall 50,00 %, PR-AUC 0,14620, Brier 0,07846. Las 504 emisiones conservan historial_hasta < hora.
+LECTURA: 188 alertas de las que 22 aciertan; se detectan 22 de las 44 casillas positivas. No significa detectar la mitad de los 46 accidentes individuales. En este día Poisson tiene mejor recall que GBT (50 % frente a 40,91 %), pero peor PR-AUC (0,14620 frente a 0,15437) y Brier (0,07846 frente a 0,07823). No se oculta esa diferencia ni se usa 2026 para seleccionar.
+EJEMPLO REAL: Centro, primera hora: lambda 0,1165067, probabilidad 0,1099759 (11 %), umbral 0,096036, alerta 1, observado 0: falsa alarma. Lambda es una media esperada, no una probabilidad ni un recuento entero.
+MOSTRAR: estado.json, una fila de predicciones y su archivo equivalente en cerradas; explicar recuento_esperado, probabilidad e historial_hasta. Checkpoints conservan avance y estado; las publicaciones son idempotentes. Se conserva GBT con --modelo gbt y sus checkpoints anteriores, sin mezclarlos.
+Código: src/05-streaming.py, src/replay_stream.py y src/replay_poisson.py.
+
+DIAPOSITIVA 8
+APOYO: antigua diapositiva 10, ahora 8 tras retirar el inventario y el cierre. Los comandos de pantalla se ejecutan en orden en una misma terminal Bash / Linux. La carpeta demo debe ser nueva; no borrar una ejecución anterior para repetir. Elegir otro nombre si ya existe.
+PASO PREVIO: abrir la raíz del repositorio. En esta máquina:
+cd /home/alejo/workspace/AnalisisVisual/visual-eda-copilot
+source .venv/bin/activate activa las dependencias del proyecto. La ruta JAVA_HOME corresponde a Java 11 instalado en esta máquina; puede variar en otro ordenador. SPARK_LOCAL_IP indica que Spark se comunica mediante la interfaz local. Unset SPARK_HOME evita heredar otra instalación externa de Spark. No se instala nada con estos comandos. Se presupone .venv preparado con requirements.txt.
+COMPROBAR valida que existen el panel Parquet y el modelo Poisson A, sin procesar la jornada. Si falta el panel, preparar 02.1-build_district_hour_panel.py; si falta el modelo, 03.6-train_ayuntamiento_conteo_horario.py --solo-poisson. No volver a entrenar por rutina si el artefacto ya existe. NUEVA crea una ejecución y reproduce las primeras dos horas. REANUDAR --hasta-hora 3 alcanza tres horas totales, no añade tres. REANUDAR sin límite completa el día. VALIDAR exige todas las horas cerradas y concilia contra batch.
+VER RESULTADOS: cat "$demo/estado.json" muestra horas_cerradas, ventanas_distrito_cerradas, accidentes y hora_simulada. Tras dos horas hay 42 casillas (2 × 21), tras tres 63. Accidentes es un recuento distinto del número de casillas. Estado detenida después de --hasta-hora es la parada prevista, no un fallo.
+LESS permite leer los CSV de predicciones y cierres sin abrir Spark. Pulsar q para salir; :n pasa al siguiente archivo. Las predicciones contienen cod_distrito, recuento_esperado, probabilidad, prediccion e historial_hasta antes de revelar los accidentes. Los cierres añaden num_accidentes, observado, acierto y acumulado. Los nombres de archivo y la columna hora utilizan instantes Unix; el estado muestra la hora local con zona.
+EJEMPLO REAL DE LA PRUEBA CORTA: distrito 1, primera hora: recuento esperado 0,1165067 y probabilidad 0,1099759 (11,00 %), umbral 0,096036 (9,60 %), prediccion 1 y observado 0. Es una falsa alarma. El modelo no garantiza que ocurra un accidente. Poisson A usa distrito, calendario e historial anterior y no se reentrena en esta demostración.
+EVALUACION.JSON se genera al validar tras completar el día. Diferencias_batch = 0 significa que las agregaciones y claves concilian con el panel histórico. No mide acierto predictivo. Precision: alertas correctas entre alertas emitidas; recall: casillas positivas detectadas entre positivas; PR-AUC: resumen de precision y recall al variar el umbral, mayor es mejor; Brier: media del error cuadrático de probabilidades, menor es mejor. Franjas = 24 × 21 = 504 para el día elegido; no son 504 accidentes. Esta evaluación describe un día, no todo 2026.
+EVIDENCIA EXISTENTE: data/processed/streaming/presentacion_poisson/. Jornada completa con Poisson A, 504 casillas, 46 accidentes y cero diferencias batch. Esta carpeta ya existe: para repetir desde cero elegir otra salida, como presentacion_poisson_nueva. Poisson es el modelo por defecto. Para GBT antiguo añadir --modelo gbt y utilizar su carpeta original presentacion_01. No mezclar modelos ni checkpoints.
+COMANDOS PARA COPIAR:
+source .venv/bin/activate
+export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+export SPARK_LOCAL_IP=127.0.0.1
+unset SPARK_HOME
+paso=src/05-streaming.py
+dia=2026-03-15
+demo=data/processed/streaming/presentacion_poisson_nueva
+python "$paso" comprobar "$dia"
+python "$paso" nueva "$dia" --hasta-hora 2 --salida "$demo"
+python "$paso" estado "$dia" --salida "$demo"
+python "$paso" reanudar "$dia" --hasta-hora 3 --salida "$demo"
+cat "$demo/estado.json"
+less "$demo"/predicciones/*.csv
+less "$demo"/cerradas/*.csv
+python "$paso" reanudar "$dia" --salida "$demo"
+python "$paso" validar "$dia" --salida "$demo"
+cat "$demo/evaluacion.json"
+
+
+DIAPOSITIVA 9
+Fuente: src/memoria.md, apartados 4.5, 4.6 y 5.
+Probamos dos objetivos. Clasificación estima si habrá algún accidente, con una referencia histórica, regresión logística, Random Forest y GBT. Los modelos de recuento estiman cantidades y comparan regresión lineal, GLM Poisson, árbol, Random Forest y GBT.
+En recuentos combinamos resolución diaria y horaria con tres configuraciones: sin meteorología, red municipal y AEMET. Las variantes meteorológicas usan el mismo periodo o el anterior. AEMET es diario incluso cuando se incorpora como contexto a filas horarias; repetirlo no lo convierte en una medición horaria.
+Los recuentos incorporan historial y festivos y excluyen marzo de 2020 a junio de 2021 del entrenamiento. Entrenamiento 2019–2024, validación 2025 y evaluación/reproducción 2026. Los árboles de clasificación seleccionan hiperparámetros en 2024 antes del reajuste completo.
+No interpretamos el ganador retrospectivo como predictor anticipado: el clima observado de la hora o el día objetivo todavía no está disponible al emitir. Las diferencias entre enfoques no aíslan el efecto del algoritmo, porque también cambian las variables y las filas de entrenamiento.
+La memoria propone aprendizaje online como trabajo futuro. No lo presentamos como experimento ejecutado. La integración de Poisson al streaming ya está implementada, aunque el apartado de mejoras de la memoria conserve una redacción anterior.
+
+DIAPOSITIVA 10
+Fuente: src/memoria.md, apartado 5.2. Las cifras son las redondeadas que recoge la memoria; no afirmamos haber vuelto a ejecutar todos estos experimentos en esta revisión.
+Evaluamos otra escala: total diario de accidentes de toda la ciudad en el periodo de 2026 disponible. MAE es la media de la diferencia absoluta entre predicción y observación. Si observamos 60 accidentes y predecimos 53, el error de ese día es 7; si observamos 50 y predecimos 55, es 5; su media es 6. No es un porcentaje ni garantiza ese error todos los días.
+La referencia de los 28 días anteriores tiene MAE 10,9. Poisson diario sin meteorología baja a 7,5. Con clima municipal del mismo día la memoria recoge 7,2 y con AEMET del mismo día 7,3. Sumando las predicciones horarias se obtiene aproximadamente 6,5–6,6 según variante.
+Esto indica que los modelos de recuento mejoran la referencia en el experimento documentado. La mejora meteorológica es pequeña y retrospectiva. No atribuimos toda la ventaja al historial sin una comparación que aísle esa variable. No hay intervalos de confianza que permitan afirmar significación.
+No comparar este MAE directamente con PR-AUC o Brier: miden preguntas distintas. Tampoco equivale a la evaluación del 15 de marzo de 2026: esa jornada es la demostración acotada de streaming, mientras que esta tabla resume el experimento diario de la memoria.
+
+DIAPOSITIVA 11
+Gracias

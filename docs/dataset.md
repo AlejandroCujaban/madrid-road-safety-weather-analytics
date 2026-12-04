@@ -69,16 +69,17 @@ Fuentes y condiciones de reutilización. [Catálogo municipal de datos horarios]
 
 ## Salidas incrementales de la reproducción
 
-El paso 05 usa `data/processed/streaming/ayuntamiento/05-streaming/AAAA-MM-DD/` por defecto. Cada ejecución guarda en su directorio un manifiesto versión 2 con fecha, ruta del panel y huella SHA-256 del modelo y sus métricas y archivos JSON publicados mediante renombrado atómico. Cada archivo horario contiene 21 filas ordenadas por distrito. La clave es `cod_distrito` + `hora`. Los instantes `hora`, `emision` y `revelacion` se expresan en segundos Unix. Para mostrarlos se usa Europe/Madrid.
+El paso 05 usa Poisson A por defecto y escribe en `data/processed/streaming/ayuntamiento/05-streaming-poisson/AAAA-MM-DD/`. Su manifiesto versión 3 conserva fecha, ruta del panel, 35 días de historial inicial y huella SHA-256 del modelo y sus métricas. `--modelo gbt` mantiene el manifiesto versión 2 y la ruta anterior `05-streaming/AAAA-MM-DD/`. No se mezclan checkpoints entre modelos. Los JSON se publican mediante renombrado atómico. Cada archivo horario contiene 21 filas ordenadas por distrito. La clave es `cod_distrito` + `hora`. Los instantes `hora`, `emision`, `historial_hasta` y `revelacion` se expresan en segundos Unix y se muestran con Europe/Madrid.
 
 | Salida | Uso en la aplicación |
 |---|---|
-| `predicciones/<hora>.json` | Probabilidad, clasificación, GBT-A, instante de emisión y micro-lote del calendario. La ventana está abierta mientras solo exista la predicción. |
+| `predicciones/<hora>.json` | Modelo, probabilidad, clasificación, emisión y micro-lote. Poisson añade `recuento_esperado` (λ) e `historial_hasta`, igual a la hora anterior. La probabilidad es `1 − exp(−λ)`. La ventana está abierta mientras solo exista la predicción. |
 | `cerradas/<hora>.json` | Ventana cerrada, recuento y acumulado diario del distrito, etiqueta `observado`, `acierto`, predicción, revelación y ambos micro-lotes. El mapa usa `acumulado`. Una hora futura aún carece de archivo. |
 | `estado.json` | Estado de la reproducción, hora simulada con zona, último lote de cada consulta, horas emitidas y cerradas, ventanas distrito-hora cerradas, eventos procesados y accidentes representados. |
 | `evaluacion.json` | Conciliación por clave, métricas, explicaciones breves y alcance de la evaluación, disponibles al ejecutar `validar` tras cerrar el día. |
+| `historial/inicial.json`, `historial/inicial.sha256` | Semilla Poisson de 35 días físicos anteriores al comienzo de la jornada, completa por distrito y hora y con huella verificada al reanudar. |
 
-Los eventos procesados incluyen mensajes de calendario, grupos positivos de accidentes y marcadores de cierre. Cada grupo transporta el número de accidentes del distrito en esa hora. La fuente conserva la granularidad horaria original del panel. Los directorios de entrada y de checkpoint pertenecen a Spark y al productor. La aplicación puede consumir únicamente las salidas publicadas.
+Los eventos procesados incluyen mensajes de calendario, grupos positivos de accidentes y marcadores de cierre. Cada grupo transporta el número de accidentes del distrito en esa hora. La fuente conserva la granularidad horaria original del panel. Poisson calcula sus retardos y ventanas con la semilla y únicamente los cierres publicados de instantes anteriores; no consulta el recuento del panel de la hora objetivo para emitir. Esto supone que las horas anteriores ya están disponibles al cierre, una condición simulada, no una garantía de publicación real inmediata. Los directorios de entrada y de checkpoint pertenecen a Spark y al productor. La aplicación puede consumir únicamente las salidas publicadas.
 
 ## Rama alternativa: AEMET climatología diaria
 

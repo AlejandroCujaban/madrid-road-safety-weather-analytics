@@ -1,0 +1,196 @@
+GUÍA PARA LEER LA DEMOSTRACIÓN DE STRUCTURED STREAMING
+
+Ejecución revisada: data/processed/streaming/presentacion_poisson/
+Fecha histórica: 15 de marzo de 2026. Modelo: GLM_CONTEO_A, Poisson con calendario e historial anterior.
+Se ha reproducido Poisson A con la rejilla original de 03.6 y se ha integrado en el flujo.
+
+1. ORDEN RECOMENDADO
+
+Abrir estado.json, después un archivo de predicciones/, el archivo del mismo
+nombre en cerradas/ y, al final, evaluacion.json. Son distintas perspectivas
+de la misma ejecución. Los CSV y JSON equivalentes no son datos adicionales.
+
+2. ESTADO.JSON: CUÁNTO SE HA PROCESADO
+
+estado = completa: el productor terminó las horas del día elegido.
+horas_emitidas = 24: se publicaron predicciones para 24 horas.
+horas_cerradas = 24: se reveló y publicó el resultado de esas 24 horas.
+ventanas_distrito_cerradas = 504: 24 horas por 21 distritos; no son accidentes.
+accidentes = 46: suma real de accidentes registrados en ese día del panel.
+hora_simulada = 2026-03-16T00:00:00+01:00: el último cierre alcanza la
+medianoche siguiente. No es el reloj real ni significa que se procesó otro día.
+ultimo_lote_calendario = 23 y ultimo_lote_accidentes = 23: identificadores
+del último micro-lote de cada consulta; empiezan en cero.
+eventos_agrupados = 44: mensajes con cantidad de accidentes de una casilla
+positiva. Hay 44 casillas positivas y 46 accidentes porque una casilla puede
+contener más de un accidente.
+eventos_procesados = 1052: contador del protocolo, no de accidentes. En esta
+ejecución son 504 mensajes de calendario + 504 marcadores de cierre + 44
+mensajes agrupados con accidentes.
+demostracion: descripción del alcance del programa.
+estado.csv contiene la misma información en formato tabular.
+
+3. PREDICCIONES/: QUÉ DIJO EL MODELO ANTES DE REVELAR LOS ACCIDENTES
+
+Hay 24 archivos JSON y 24 CSV, un par por hora, con 21 filas por archivo.
+Un archivo llamado 1773529200 corresponde al inicio del 15 de marzo a las
+00:00 en Europe/Madrid. El número es un instante Unix, segundos desde 1970,
+no un identificador de accidente. El JSON es una lista de objetos; el CSV
+presenta las mismas filas con separador punto y coma.
+
+cod_distrito: código de 1 a 21. Ejemplos: 1 Centro, 2 Arganzuela, 5 Chamartín.
+hora: instante de inicio de la hora que se predice.
+emision: instante simulado en el que se emite la predicción; en este flujo
+coincide con hora, porque se predice al comienzo de la franja.
+modelo: nombre del artefacto aplicado; aquí GLM_CONTEO_A.
+recuento_esperado: lambda estimada de Poisson. En Centro a las 00:00 vale
+0,1165067 accidentes esperados; no es una probabilidad ni un entero.
+probabilidad = 1 - exp(-lambda).
+historial_hasta: instante de la última hora de recuentos permitida,
+siempre anterior a hora. En la primera emisión es 1773525600,
+14 de marzo a las 23:00 en Madrid. El historial solo usa datos anteriores.
+probabilidad: estimación entre 0 y 1 de al menos un accidente.
+prediccion: decisión binaria, 1 si probabilidad > 0,0960364529; si no, 0.
+lote_predicciones: identificador técnico del micro-lote que publicó la fila.
+
+Ejemplo real: Centro, 00:00-01:00, probabilidad 0,1099759 = 11,00 %.
+Supera el umbral 9,60 %, así que prediccion = 1. No significa que el modelo
+garantice un accidente, ni que sea un recuento: el recuento esperado es 0,1165067.
+
+4. CERRADAS/: QUÉ OCURRIÓ Y CÓMO SE COMPARA CON LA PREDICCIÓN
+
+También hay un par JSON/CSV por hora. Utilizar el mismo nombre que en
+predicciones/ para comparar exactamente la misma franja.
+
+Conserva recuento_esperado, historial_hasta, cod_distrito, hora, emision,
+modelo, probabilidad, prediccion y
+lote_predicciones. Añade:
+num_accidentes: recuento observado en esa casilla distrito-hora.
+observado: 1 si num_accidentes > 0; en otro caso 0.
+acierto: 1 si prediccion = observado; en otro caso 0. Evalúa presencia, no
+si se predijo correctamente la cantidad de accidentes.
+acumulado: suma de accidentes de ESE DISTRITO desde el inicio del día hasta
+esta hora. No es el total de la ciudad y no se debe sumar entre todas las
+horas, porque se contarían repetidamente los accidentes anteriores.
+estado_ventana = cerrada: el protocolo ya reveló la franja y publicó su cierre.
+eventos_accidentes: número de mensajes de accidentes agrupados, no su suma.
+En este productor es 0 para una casilla sin accidentes y 1 si contiene alguno,
+aunque num_accidentes sea 2 o más.
+revelacion: instante simulado en que se revela el resultado, al final de la
+hora. Por ejemplo 1773532800 es 01:00 del 15 de marzo en Europe/Madrid.
+lote_cerradas: identificador del micro-lote de la consulta de observaciones.
+
+Ejemplos reales:
+- Centro, 00:00: p = 11,00 %, prediccion = 1, num_accidentes = 0,
+  observado = 0, acierto = 0: falsa alarma (FP).
+- Arganzuela, 00:00: p = 6,30 %, prediccion = 0, observado = 0,
+  acierto = 1: ausencia correctamente anticipada (TN).
+- Arganzuela, 01:00: p = 6,32 %, prediccion = 0, num_accidentes = 1,
+  observado = 1, acierto = 0: casilla positiva omitida (FN).
+- Chamartín, 01:00: p = 10,03 %, prediccion = 1, num_accidentes = 1,
+  observado = 1, acierto = 1: alerta acertada (TP).
+
+5. EVALUACION.JSON: RESUMEN DEL DÍA Y CONCILIACIÓN
+
+fecha = 2026-03-15; horas_evaluadas = 24; franjas = 504.
+accidentes = 46; franjas_cero = 460; franjas positivas = 504 - 460 = 44.
+diferencias_batch = 0: las salidas incrementales concilian por clave con el
+panel histórico. Es una comprobación del procesamiento, no del modelo.
+modelo = GLM_CONTEO_A; umbral = 0,0960364529: se conserva la regla fijada con
+entrenamiento; no se ajusta con el día de la demostración.
+
+Matriz de confusión, con unidad CASILLA DISTRITO-HORA:
+TP = 22: se alertó y hubo algún accidente.
+FP = 166: se alertó pero no hubo accidente registrado.
+FN = 22: no se alertó y sí hubo algún accidente.
+TN = 294: no se alertó y no hubo accidente registrado.
+La suma de las cuatro cantidades es 504.
+
+Alertas emitidas = TP + FP = 188.
+Precision = 22 / 188 = 0,117021 = 11,70 %.
+De cada 100 alertas, aproximadamente 12 acertaron en este día.
+Recall = 22 / 44 = 0,5 = 50,00 %.
+De cada 100 casillas con accidente, 50 se detectaron.
+No significa que se detectaran el 50,00 % de los 46 accidentes individuales.
+F1 = 0,189655: media armónica de precision y recall; mayor es mejor.
+PR-AUC = 0,146197: resumen de la relación precision-recall al variar el
+umbral; mayor es mejor. No es 14,62 % de aciertos.
+Brier = 0,078458: media de (probabilidad - observado) al cuadrado; menor
+es mejor. No es 7,85 % de errores. Ejemplo: p = 0,10 y observado = 0 da
+error 0,01; p = 0,10 y observado = 1 da error 0,81.
+
+Calibracion compara probabilidades y frecuencias en grupos:
+- Tramo 0, probabilidades [0; 0,1): 339 casillas, probabilidad media 6,52 %,
+  frecuencia real con accidente 6,78 % (23 casillas). En este grupo el
+  riesgo medio estimado quedó algo por debajo del observado.
+- Tramo 1, probabilidades [0,1; 0,2): 165 casillas, probabilidad media 12,71 %,
+  frecuencia real 12,73 % (21 casillas). Quedó ligeramente por debajo.
+Los intervalos anteriores usan coma decimal y excluyen el extremo derecho.
+Son grupos de probabilidad, no horas. Un solo día no acredita una
+calibración estable ni permite generalizar a todo 2026.
+
+lectura: frase automática que traduce precision y recall a porcentajes.
+explicaciones: diccionario de definiciones, no resultados adicionales.
+alcance: limita expresamente la evaluación al día reproducido, sin entrenar
+ni modificar el umbral. Evaluacion.csv es la misma información aplanada.
+
+6. OTROS ARCHIVOS: ENTRADAS Y CONTROL
+
+calendario/: entradas del flujo de predicción, con hora y cod_distrito.
+accidentes/: entradas históricas reveladas después de predecir. Son JSON
+por líneas. Incluyen hora, cod_distrito, llegada, tipo y cantidad.
+  tipo = accidentes: cantidad es el recuento de la casilla positiva.
+  tipo = cierre: cantidad = 0; permite cerrar también casillas negativas.
+  llegada: instante simulado en que se permite incorporar el mensaje.
+csv/calendario/ y csv/accidentes/: copias tabulares de esas entradas.
+ejecucion.json: identidad de la ejecución: fecha, modelo, ruta del panel,
+version del protocolo y modelo_sha256 (huella de archivos del modelo).
+La huella evita mezclar artefactos diferentes al reanudar; no es una métrica.
+ejecucion.csv: representación equivalente del manifiesto.
+checkpoint_calendario/ y checkpoint_accidentes/: archivos internos de Spark.
+  offsets/sources: progreso de lectura; commits: lotes confirmados;
+  state: estado de agregaciones; metadata: identidad de la consulta.
+No son resultados para presentar y no deben editarse para reanudar.
+.lock: coordinación para impedir dos escritores locales en la misma salida.
+
+7. QUÉ DECIR AL PRESENTAR
+
+Reprodujimos el 15 de marzo de 2026. Antes de revelar los registros de cada
+hora emitimos una probabilidad por distrito con el modelo guardado.
+Procesamos 24 horas y 21 distritos, 504 casillas, con 46 accidentes en 44
+casillas positivas. La conciliación con batch dio cero diferencias, por lo
+que el flujo reproduce correctamente los recuentos del panel.
+Eso es independiente del acierto predictivo. Con el umbral fijado, el modelo
+emitió 188 alertas: 22 acertadas y 166 falsas. Detectó 22 de las 44 casillas
+positivas, un recall del 50,00 %, y omitió 22. Es una demostración técnica
+reproducible, con rendimiento predictivo limitado en esa jornada. No
+presentamos este día como evaluación de todo el año ni como prueba de que
+el modelo esté preparado para desplegar alertas operativas.
+
+8. HISTORIAL Y COMPARACIÓN CON LA EJECUCIÓN GBT CONSERVADA
+
+Historial/inicial.json contiene 35 días físicos previos al inicio de la
+jornada, 17.640 casillas agregadas (35 × 24 × 21), sin personas.
+Inicial.sha256 verifica su integridad al reanudar. Las features de cada
+nueva hora combinan esta semilla y únicamente los cierres de horas
+anteriores. No modificar estos archivos ni mezclar checkpoints de modelos.
+Esto supone disponibilidad del recuento al cierre, una condición simulada;
+la publicación real podría llevar retraso.
+
+Poisson es ahora el modelo por defecto del paso 05. La ejecución anterior
+GBT se evaluó previamente en presentacion_01; sus métricas se conservan
+aquí como referencia. Esa carpeta ya no está en la copia local al cerrar
+esta revisión. La adaptación no elimina salidas; una ejecución GBT que
+se conserve se consulta o reanuda con --modelo gbt.
+En ese día, GBT tuvo TP 18, FP 146, TN 314, FN 26, precision 10,98 %,
+recall 40,91 %, PR-AUC 0,15437 y Brier 0,07823. Poisson detecta más
+casillas positivas, pero en esa jornada tiene peor PR-AUC y Brier.
+Se seleccionó con 2025 y no se cambia según los resultados de 2026.
+
+FRASE PARA PRESENTAR:
+Cargamos el Poisson seleccionado en validación. Cada hora utiliza solo
+calendario e historial anterior para emitir un recuento esperado y su
+probabilidad de al menos un accidente. Después revelamos el resultado.
+Las 504 casillas concilian con batch. Detectamos 22 de las 44 casillas
+positivas y emitimos 166 falsas alarmas. Es la evaluación de un día,
+no de todo 2026 ni una garantía de mejora diaria respecto a GBT.

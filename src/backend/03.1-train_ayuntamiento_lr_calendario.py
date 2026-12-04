@@ -17,7 +17,7 @@ from training_comparison import path_label, register
 from baseline_metrics import evaluate
 from baseline_report import explain_metrics
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PROCESSED = AYUNTAMIENTO
 FEATURES = ["cod_distrito", "hora_del_dia", "dia_semana", "mes"]
 KEYS = ["cod_distrito", "fecha_hora"]

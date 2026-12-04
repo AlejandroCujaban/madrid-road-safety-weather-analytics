@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 from aemet_geography import locate_station, validate_districts
 from aemet_http import aemet_product, api_key, get_json, product_folder, save_json, write_csv
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 INVENTORY = '/api/valores/climatologicos/inventarioestaciones/todasestaciones'
 DISTRICTS = ('https://services-eu1.arcgis.com/UrtTdLP2PYSxwtI6/arcgis/rest/services/'
              'L%C3%ADmites_administrativos_oficiales_del_Ayuntamiento_de_Madrid/FeatureServer/2/query?'

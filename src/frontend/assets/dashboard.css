@@ -1,0 +1,216 @@
+:root { --blue: #1E67C2; --indigo: #202E92; --violet: #23157B; --purple: #2F0360; --plum: #37003A; --orange: #F28C28; color: var(--plum); background: #f2f5f9; font-family: system-ui, sans-serif; font-size: 16px; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.page { max-width: 1280px; margin: auto; padding: 40px 30px; }
+header { border-top: 5px solid var(--blue); padding: 24px 0; position: relative; }
+h1 { font-size: clamp(2rem, 4vw, 3rem); margin: 10px 0; letter-spacing: -.04em; }
+h2 { font-size: 1.3rem; margin-bottom: 8px; }
+p { line-height: 1.6; }
+.eyebrow { font-size: .85rem; font-weight: 700; letter-spacing: .12em; color: var(--blue); }
+.badge { display: inline-block; background: #ecebfa; color: var(--violet); border-left: 3px solid var(--orange); padding: 6px 12px; border-radius: 6px; font-size: .9rem; }
+.filters { display: grid; grid-template-columns: 1.1fr 1.6fr .7fr; gap: 20px; background: white; border: 1px solid #dce3eb; padding: 24px; border-radius: 12px; }
+label { display: block; font-size: .9rem; font-weight: 600; margin-bottom: 10px; }
+.DateInput_input { font-size: 16px; }
+#selection { color: #475b70; font-size: .9rem; }
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin: 22px 0; }
+.metric, .chart { background: white; border: 1px solid #dce3eb; border-radius: 12px; padding: 22px; }
+.metric p { font-size: .9rem; margin: 0 0 14px; color: #475b70; }
+.metric strong { font-size: 2rem; font-variant-numeric: tabular-nums; }
+.metric:nth-child(1) { border-top: 3px solid var(--blue); }
+.metric:nth-child(2) { border-top: 3px solid var(--indigo); }
+.metric:nth-child(3) { border-top: 3px solid var(--violet); }
+.metric:nth-child(4) { border-top: 3px solid var(--purple); }
+.chart p, footer { font-size: .9rem; color: #475b70; }
+footer { margin-top: 28px; border-top: 1px solid #dce3eb; }
+@media (max-width: 850px) { .filters { grid-template-columns: 1fr; } .metrics { grid-template-columns: repeat(2, 1fr); } .page { padding: 20px 16px; } }
+@media (max-width: 460px) { .metrics { grid-template-columns: 1fr; } }
+
+/* Apariencia persistente: las superficies oscuras mantienen texto y foco visibles. */
+.theme-switch { margin: 18px 0; }
+.theme-switch label { display: inline-flex; align-items: center; gap: 8px; margin-right: 20px; cursor: pointer; }
+.theme-switch > label { display: block; }
+.theme-switch input { accent-color: var(--orange); }
+body:has(.theme-dark) { background: #0e1020; color-scheme: dark; }
+.theme-dark { color: #eef0fa; --surface: #171b30; --border: #343953; --muted: #b8c2db; }
+.theme-dark .filters, .theme-dark .metric, .theme-dark .chart { background: var(--surface); border-color: var(--border); }
+.theme-dark .metric:nth-child(1) { border-top-color: var(--blue); }
+.theme-dark .metric:nth-child(2) { border-top-color: var(--indigo); }
+.theme-dark .metric:nth-child(3) { border-top-color: var(--violet); }
+.theme-dark .metric:nth-child(4) { border-top-color: var(--orange); }
+.theme-dark .eyebrow { color: #80b7ff; }
+.theme-dark .badge { background: var(--purple); color: #eee8ff; }
+.theme-dark #selection, .theme-dark .metric p, .theme-dark .chart p, .theme-dark footer { color: var(--muted); }
+.theme-dark footer { border-color: var(--border); }
+.theme-dark .Select-control, .theme-dark .Select-menu-outer, .theme-dark .Select-menu,
+.theme-dark .Select-option, .theme-dark .DateRangePickerInput,
+.theme-dark .DateInput, .theme-dark .DateInput_input { background: var(--surface); color: #eef0fa; border-color: var(--border); }
+.theme-dark .Select-value-label, .theme-dark .Select-input > input { color: #eef0fa !important; }
+.theme-dark .Select-placeholder { color: var(--muted); }
+.theme-dark .Select--multi .Select-value { background: #202e92; color: #eef0fa; border-color: #586dc4; }
+.theme-dark .Select--multi .Select-value-icon { border-color: #586dc4; }
+.theme-dark .Select-option.is-focused, .theme-dark .VirtualizedSelectFocusedOption { background: #202e92; color: white; }
+.theme-dark .Select-clear-zone, .theme-dark .DateRangePickerInput_arrow { color: var(--muted); }
+.theme-dark .DayPicker, .theme-dark .DayPicker__withBorder, .theme-dark .CalendarMonth,
+.theme-dark .CalendarMonthGrid, .theme-dark .DayPickerNavigation_button,
+.theme-dark .CalendarDay__default { background: var(--surface); color: #eef0fa; border-color: var(--border); }
+.theme-dark .CalendarMonth_caption, .theme-dark .DayPicker_weekHeader { color: #eef0fa; }
+.theme-dark .CalendarDay__blocked_out_of_range { color: #727c95; }
+.theme-dark .CalendarDay__selected_span { background: #202e92; border-color: #586dc4; }
+.theme-dark .CalendarDay__selected, .theme-dark .CalendarDay__hovered_span,
+.theme-dark .CalendarDay__default:hover { background: #1e67c2; color: white; }
+.theme-dark .DateInput_input__focused { border-bottom-color: var(--orange); }
+.theme-dark a { color: #80b7ff; }
+.theme-dark :focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+
+.map-section { margin-top: 24px; }
+.map-section > label { margin-top: 20px; }
+#map-days label { display: inline-flex; gap: 6px; margin-right: 18px; }
+#map-days input { accent-color: var(--orange); }
+#map-hours { margin: 20px 10px 24px; }
+.theme-dark .rc-slider-mark-text { color: #b8c2db; }
+
+/* Cada gráfica tiene un marco propio que la separa del resto de la sección. */
+.chart .dash-graph {
+    margin: 20px 0;
+    padding: 12px;
+    background: #ffffff;
+    border: 1px solid #aebed6;
+    border-top: 3px solid var(--blue);
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(32, 46, 146, .08);
+    min-width: 0;
+}
+.theme-dark .chart .dash-graph {
+    background: var(--surface);
+    border-color: #505b7b;
+    border-top-color: var(--blue);
+    box-shadow: 0 3px 14px rgba(0, 0, 0, .22);
+}
+@media (max-width: 460px) {
+    .chart .dash-graph { padding: 4px; }
+}
+
+/* Controles propios de la reproducción histórica, visibles fuera del mapa. */
+.replay-controls { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+.replay-controls button {
+    border: 1px solid var(--blue); border-radius: 8px; padding: 10px 18px;
+    background: #eef3ff; color: var(--indigo); font: inherit; cursor: pointer;
+}
+.replay-controls #day-play { background: var(--blue); color: #ffffff; }
+.replay-controls button:hover { border-color: var(--orange); }
+.theme-dark .replay-controls button { background: #202e92; color: #eef0fa; border-color: #6879c6; }
+.theme-dark .replay-controls #day-play { background: var(--blue); }
+#day-status, #map-selection { border-left: 3px solid var(--orange); padding-left: 12px; }
+#day-step { margin: 24px 12px 36px; }
+
+.table-scroll { overflow-x: auto; margin: 20px 0; }
+.table-scroll table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.table-scroll th, .table-scroll td { border-bottom: 1px solid #c9d3e2; padding: 12px; text-align: right; }
+.table-scroll th:first-child, .table-scroll td:first-child { text-align: left; }
+.table-scroll th { color: var(--indigo); background: #edf2fb; }
+.theme-dark .table-scroll th { color: #eef0fa; background: #202e92; }
+.theme-dark .table-scroll td { border-color: var(--border); }
+
+.availability-controls > label { margin-top: 16px; }
+
+/* Navegación temática: paneles montados para conservar filtros y estado. */
+[hidden] { display: none !important; }
+.compact-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 14px 0; }
+.compact-header h1 { font-size: clamp(1.7rem, 3vw, 2.4rem); margin: 4px 0; }
+.compact-header .eyebrow { margin: 4px 0; }
+.compact-header .theme-switch { flex-shrink: 0; }
+.global-filters { border: 1px solid #c9d3e2; border-radius: 10px; background: white; margin: 12px 0; }
+summary { padding: 12px; cursor: pointer; font-weight: 600; }
+.global-filters .filters { border: 0; }
+.theme-dark .global-filters { background: var(--surface); border-color: var(--border); }
+.section-tabs { margin: 16px 0; }
+.nav-tab { background: #e9eef8 !important; color: #202e92 !important; border: 1px solid #bcc9df !important; padding: 13px 15px !important; font-size: .95rem; }
+.nav-tab-selected { background: #1e67c2 !important; color: white !important; border-top: 3px solid #f28c28 !important; font-weight: 600; }
+.theme-dark .nav-tab { background: #171b30 !important; color: #d3ddf2 !important; border-color: #505b7b !important; }
+.theme-dark .nav-tab-selected { background: #202e92 !important; color: white !important; border-top-color: #f28c28 !important; }
+.secondary-tabs .nav-tab { padding: 10px 12px !important; }
+.section-tabs + [role=tabpanel] > .chart, [role=tabpanel] > .map-section { margin-top: 0; }
+@media (max-width: 700px) { .compact-header { flex-direction: column; align-items: flex-start; gap: 0; } .nav-tab { padding: 10px 8px !important; } }
+
+/* El contenido debe poder encogerse sin imponer el ancho de tablas o gráficos. */
+.page { width: 100%; min-width: 0; }
+.page > *, [role="tabpanel"], .chart, .filters > *, .metrics > *,
+.compact-header > *, .availability-controls { min-width: 0; max-width: 100%; }
+.filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+p, summary, .metric strong { overflow-wrap: anywhere; }
+.metric strong { font-size: clamp(1.5rem, 3vw, 2rem); }
+
+/* Las pestañas envuelven su texto y pasan de fila a cuadrícula en pantallas pequeñas. */
+.section-tabs { width: 100%; min-width: 0; }
+.section-tabs > div { min-width: 0; }
+.section-tabs.tab-container, .section-tabs .tab-container { display: flex !important; flex-wrap: wrap; width: 100%; }
+.nav-tab { flex: 1 1 10rem !important; min-width: 0 !important; white-space: normal !important;
+    overflow-wrap: anywhere; display: flex; align-items: center; justify-content: center; }
+
+/* Plotly ocupa el ancho disponible; la altura pertenece al contenedor visible. */
+/* Dash puede reponer height:100% en línea tras actualizar figure. El padre de
+   Loading no tiene altura fija: ese porcentaje colapsa. Esta regla prevalece;
+   --graph-height permite conservar alturas dinámicas como la de disponibilidad. */
+.chart .dash-graph { width: 100%; height: var(--graph-height, clamp(22rem, 60vh, 32rem)) !important; padding: 0; }
+#concentration, #daily-map, #station-quality { --graph-height: clamp(24rem, 70vh, 38rem); }
+#quality-timeline { --graph-height: clamp(28rem, 70vh, 36rem); }
+.table-scroll { width: 100%; max-height: 32rem; overflow: auto; }
+.table-scroll th { position: sticky; top: 0; }
+.Select--multi .Select-value-label { white-space: normal; overflow-wrap: anywhere; }
+.Select-control, .Select-menu-outer { max-width: 100%; }
+#map-days { display: flex; flex-wrap: wrap; gap: .5rem; }
+#map-days label { margin: 0; }
+.replay-controls button { flex: 1 1 7rem; }
+.DateRangePicker, .DateRangePickerInput { max-width: 100%; }
+.DateRangePickerInput { display: flex; align-items: center; flex-wrap: wrap; }
+.DateInput { width: 7.5rem; max-width: 100%; }
+.DateInput_input { width: 100%; padding: 10px 6px; }
+@media (max-width: 600px) {
+    .page { padding: 12px 10px; }
+    .chart, .metric, .filters { padding: 14px; }
+    .section-tabs.tab-container, .section-tabs .tab-container { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .nav-tab { padding: 10px 6px !important; }
+    .theme-switch label { margin-right: 10px; }
+}
+
+
+/* Reservar el tamaño inicial fuera del contenido que se sustituye al filtrar.
+   El gráfico también tiene altura explícita: Dash intercala envoltorios al
+   recrearlo y una cadena de height:100% depende de esos padres automáticos. */
+#concentration-view, #daily-map-view, #station-quality-view {
+    width: 100%; min-width: 0; height: clamp(24rem, 70vh, 38rem);
+    display: flow-root;
+}
+#concentration-view > div, #daily-map-view > div, #station-quality-view > div {
+    height: 100%; min-width: 0;
+}
+#concentration-view .dash-graph, #daily-map-view .dash-graph,
+#station-quality-view .dash-graph {
+    height: clamp(24rem, 70vh, 38rem) !important; margin: 0;
+}
+#concentration-view, #daily-map-view, #station-quality-view { margin: 20px 0; }
+
+
+/* Los dos mapas distritales comparten un área mayor y estable. */
+#concentration-view, #daily-map-view {
+    height: clamp(28rem, 75vh, 42rem);
+}
+#concentration-view .dash-graph, #daily-map-view .dash-graph {
+    height: clamp(28rem, 75vh, 42rem) !important;
+}
+
+
+/* Controles propios de escenarios; el botón no afecta a las vistas descriptivas. */
+.prediction-controls input { width: 100%; padding: 10px; font: inherit; border: 1px solid #aebed6; border-radius: 6px; }
+.theme-dark .prediction-controls input { background: var(--surface); color: #eef0fa; border-color: #68738f; }
+#predict-run, #predict-day-run, #predict-show-replay { margin: 14px 0; padding: 12px 20px; font: inherit; background: var(--blue); color: white; border: 0; border-radius: 8px; cursor: pointer; }
+
+#predict-show-replay:disabled { opacity: .5; cursor: default; }
+
+
+/* El monitor tiene un mapa propio con el mismo tamaño de los mapas distritales. */
+#stream-map-view, #stream-map-view .dash-graph { height: clamp(28rem, 75vh, 42rem) !important; }
+#stream-map-view { width: 100%; margin: 20px 0; min-width: 0; }
+#stream-map-view > div { height: 100%; }
+#stream-map-view .dash-graph { margin: 0; }

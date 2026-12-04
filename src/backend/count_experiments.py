@@ -12,7 +12,7 @@ from count_weather import (AEMET_NUMERIC, DAILY_FLAGS, DAILY_NUMERIC, HOURLY_FLA
 from project_paths import AEMET, AYUNTAMIENTO
 from training_comparison import path_label
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PANEL = AYUNTAMIENTO / "02-panel_distrito_hora"
 AEMET_DAILY = AEMET / "02-aemet_diario" / "meteorologia_distrito_dia"
 LAST_DAY = "2026-08-31"
@@ -125,6 +125,8 @@ def execute(step, name, level, source=None):
     parser.add_argument("--output", type=Path)
     parser.add_argument("--master", default="local[4]")
     parser.add_argument("--driver-memory", default="8g")
+    parser.add_argument("--solo-poisson", action="store_true",
+                        help="Ajustar solo la familia Poisson con su rejilla original.")
     args = parser.parse_args()
     offset = getattr(args, "desfase", 0)
     suffix = (f"-desfase_{offset}" if source else "") + (f"-distrito_{args.distrito}" if args.distrito else "")
@@ -142,6 +144,8 @@ def execute(step, name, level, source=None):
         frame = add_weather(spark, frame, level, source, offset).cache()
         threshold = team_threshold(panel) if level == "horario" else None
         setup = experiment_setup(step, level, source, offset, args.distrito)
+        if args.solo_poisson:
+            setup["familias"] = ["GLM Poisson"]
         run_experiment(frame, setup, threshold, output, PANEL)
     finally:
         spark.stop()

@@ -14,7 +14,7 @@ from reading import read_csv
 from stations import prepare_stations
 from weather import MAGNITUDES, transform_weather
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 ZONE = ZoneInfo("Europe/Madrid")
 FIRST_YEAR = 2019
 LAST_YEAR = 2026

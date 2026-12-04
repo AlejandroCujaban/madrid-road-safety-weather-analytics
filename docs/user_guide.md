@@ -2,7 +2,7 @@
 
 ## Rutas, fases y formatos de salida
 
-Los datos preparados y los modelos se guardan en `data/processed/train/ayuntamiento/` y `data/processed/train/aemet/`. La reproducción se guarda en `data/processed/streaming/ayuntamiento/05-streaming/`.
+Los datos preparados y los modelos se guardan en `data/processed/train/ayuntamiento/` y `data/processed/train/aemet/`. La reproducción Poisson se guarda en `data/processed/streaming/ayuntamiento/05-streaming-poisson/`; GBT conserva `05-streaming/`.
 
 | Fase | Ayuntamiento | AEMET |
 |---|---|---|
@@ -10,9 +10,9 @@ Los datos preparados y los modelos se guardan en `data/processed/train/ayuntamie
 | 02 · Paneles | `02.1-build_district_hour_panel.py` | `02.2-build_aemet_dataset.py`, después `02.3-build_aemet_hourly_panel.py` |
 | 03 · Referencias sin meteorología | `03.1-train_ayuntamiento_lr_calendario.py`, `03.3-train_ayuntamiento_rf_calendario.py`, `03.4-train_ayuntamiento_gbt_calendario.py`; recuentos: `03.5-train_ayuntamiento_conteo_diario.py`, `03.6-train_ayuntamiento_conteo_horario.py` | `03.2-train_aemet_lr_estacion.py` |
 | 04 · Modelos meteorológicos | `04.1-train_ayuntamiento_lr_meteo.py`, `04.3-train_ayuntamiento_rf_meteo.py`, `04.5-train_ayuntamiento_gbt_meteo.py`; recuentos: `04.7-train_ayuntamiento_conteo_diario_meteo.py`, `04.9-train_ayuntamiento_conteo_horario_meteo.py` | `04.2-train_aemet_lr_meteo.py`, `04.4-train_aemet_lr_estacion_meteo.py`, `04.6-train_aemet_rf_estacion_meteo.py`; recuentos: `04.8-train_aemet_conteo_diario_meteo.py`, `04.10-train_aemet_conteo_horario_meteo.py` |
-| 05 · Demostración histórica | `05-streaming.py` con el modelo GBT de calendario de 03.4 | — |
+| 05 · Demostración histórica | `05-streaming.py` con Poisson A de 03.6; `--modelo gbt` conserva 03.4 | — |
 
-Ejecuta los comandos desde la raíz con `.venv/bin/python src/NOMBRE_DEL_SCRIPT.py`. Activa previamente el entorno y usa Java 11 para Spark. Los árboles de fase 04 necesitan también los resultados de 04.1 para contrastar sus referencias.
+Ejecuta los comandos desde la raíz con `.venv/bin/python src/backend/NOMBRE_DEL_SCRIPT.py`. Activa previamente el entorno y usa Java 11 para Spark. Los árboles de fase 04 necesitan también los resultados de 04.1 para contrastar sus referencias.
 
 Todos los entrenamientos nuevos publican `predicciones_2025.csv`, `metricas.csv` y `metricas.json`, además del modelo recargable. El CSV de predicciones contiene una fila por hora y distrito o estación. `metricas.csv` despliega el informe en columnas `campo` y `valor`. La tabla resumida de todos los modelos sigue en `reports/comparacion_entrenamientos.csv`.
 
@@ -38,15 +38,15 @@ Si Java no se detecta, exporta `JAVA_HOME` con la ruta de la instalación de Jav
 ## Generar y validar el CSV integrado
 
 ```bash
-python src/01.1-pipeline_accident_weather.py
-python src/validate_weather_pipeline.py data/processed/train/ayuntamiento/01-accidentes_meteorologia_ayuntamiento.csv
+python src/backend/01.1-pipeline_accident_weather.py
+python src/backend/validate_weather_pipeline.py data/processed/train/ayuntamiento/01-accidentes_meteorologia_ayuntamiento.csv
 ```
 
 El pipeline lee los CSV de `data/accidentes/`, `data/meteorologia/` y `data/estaciones/`, y aplica `config/districts.json`. Escribe `data/processed/train/ayuntamiento/01-accidentes_meteorologia_ayuntamiento.csv`. Rechaza una ruta de salida que ya exista. Para generar otra copia y validarla:
 
 ```bash
-python src/01.1-pipeline_accident_weather.py --output data/processed/train/ayuntamiento/01-accidentes_meteorologia_revision.csv
-python src/validate_weather_pipeline.py data/processed/train/ayuntamiento/01-accidentes_meteorologia_revision.csv
+python src/backend/01.1-pipeline_accident_weather.py --output data/processed/train/ayuntamiento/01-accidentes_meteorologia_revision.csv
+python src/backend/validate_weather_pipeline.py data/processed/train/ayuntamiento/01-accidentes_meteorologia_revision.csv
 ```
 
 Las opciones `--data-dir` y `--config` permiten seleccionar otra raíz con la misma estructura de entradas y otro archivo de configuración. El validador recibe el CSV como argumento y cuenta las filas totales y las que tienen alguna variable meteorológica.
@@ -56,8 +56,8 @@ Las opciones `--data-dir` y `--config` permiten seleccionar otra raíz con la mi
 Con el mismo entorno, desde la raíz del repositorio:
 
 ```bash
-python src/02.1-build_district_hour_panel.py
-python src/02.1-build_district_hour_panel.py --validate-only
+python src/backend/02.1-build_district_hour_panel.py
+python src/backend/02.1-build_district_hour_panel.py --validate-only
 ```
 
 El primer comando lee las fuentes originales, valida el resultado tras releerlo con Spark y guarda el Parquet en `data/processed/train/ayuntamiento/02-panel_distrito_hora/` y el CSV en `data/processed/train/ayuntamiento/02-panel_distrito_hora.csv`. El segundo comprueba el esquema, las claves, las etiquetas, el periodo y la cobertura en una salida ya guardada. La reconciliación con los expedientes de origen se comprueba durante la generación. Para repetir el proceso sin sobrescribir el panel, indica otra ruta con `--output`, también al validarla.
@@ -65,7 +65,7 @@ El primer comando lee las fuentes originales, valida el resultado tras releerlo 
 Para exportar solo el CSV a partir del Parquet existente:
 
 ```bash
-python src/02.1-build_district_hour_panel.py --export-csv
+python src/backend/02.1-build_district_hour_panel.py --export-csv
 ```
 
 El CSV usa UTF-8, separador `;` y campos vacíos para los valores ausentes. El archivo completo supera el límite de 1.048.576 filas por hoja de Excel. Para consultarlo entero, usa un visor de CSV o impórtalo con una consulta que filtre las filas.
@@ -86,7 +86,7 @@ Los dos primeros pasos usan solo la biblioteca estándar de Python; no necesitan
 **01.2 — Inventario y asignación geográfica.** Consulta el inventario climatológico de AEMET y la cartografía oficial de los 21 distritos en WGS84. Selecciona por coordenadas las estaciones dentro de un único distrito; no filtra por nombre ni incluye estaciones cercanas de otros municipios. Rechaza fronteras ambiguas y coordenadas inválidas de estaciones de la provincia de Madrid para que se revisen explícitamente.
 
 ```bash
-python src/01.2-prepare_aemet_stations.py
+python src/backend/01.2-prepare_aemet_stations.py
 ```
 
 Guarda en `data/aemet/01-estaciones/` el catálogo `estaciones_madrid.csv`, el inventario original, la cartografía, una clasificación de exclusiones y `cobertura.json` con los distritos sin estación. Si se interrumpe mientras descarga las fuentes, repite el comando: la caché local oculta conserva el inventario aunque fallen los metadatos. Cuando ya existe un inventario válido en caché, 01.2 lo utiliza directamente para ubicar estaciones y registra `metadatos_inventario: pendientes` si faltan sus metadatos descriptivos. Los metadatos de las observaciones diarias del 01.3 siguen siendo obligatorios. Si ya existe el catálogo final, usa otro `--output`. Para repetir con fuentes locales puedes indicar `--inventario RUTA_JSON --distritos RUTA_GEOJSON`; en ese caso no necesita API key.
@@ -94,7 +94,7 @@ Guarda en `data/aemet/01-estaciones/` el catálogo `estaciones_madrid.csv`, el i
 **01.3 — Históricos diarios 2019–2026.** Solicita únicamente los indicativos seleccionados de Madrid, en bloques mensuales. Conserva todos los campos originales y los metadatos, con pausas y reintentos limitados.
 
 ```bash
-python src/01.3-download_aemet_daily.py
+python src/backend/01.3-download_aemet_daily.py
 ```
 
 Se solicita 2019-01-01 a 2026-12-31, pero se limita el extremo final a la fecha de ejecución menos cuatro días por el retardo publicado por AEMET. No se solicitan datos futuros. Esta fecha efectiva queda congelada en `descarga.json` para reanudar la misma instantánea. Repite el mismo comando si se interrumpe: reutiliza los bloques completos y también los datos de meses que llegaron antes de fallar sus metadatos, guardados en `.fuentes/`. Los metadatos válidos se comparten entre meses solo si AEMET devuelve exactamente el mismo enlace. Un bloque se publica únicamente con datos y metadatos válidos; los metadatos pendientes no se sustituyen por un objeto vacío. Para actualizar el periodo disponible o refrescar bloques sin registros usa otro `--output`.
@@ -104,13 +104,13 @@ Guarda `data/aemet/02-diarios/diarios_estacion.csv` (UTF-8, separador `;`), los 
 Para una primera prueba corta, usa una salida independiente:
 
 ```bash
-python src/01.3-download_aemet_daily.py --desde 2019-01-01 --hasta 2019-01-31 --output data/aemet/02-diarios_prueba
+python src/backend/01.3-download_aemet_daily.py --desde 2019-01-01 --hasta 2019-01-31 --output data/aemet/02-diarios_prueba
 ```
 
 **02.2 — Accidentes y panel diario con AEMET.** Con el entorno PySpark y Java habitual, ejecuta:
 
 ```bash
-python src/02.2-build_aemet_dataset.py
+python src/backend/02.2-build_aemet_dataset.py
 ```
 
 La salida nueva es `data/processed/train/aemet/02-aemet_diario/`:
@@ -137,7 +137,7 @@ Validación local: trece pruebas unitarias aprobadas tras los ajustes del client
 Pruebas sintéticas sin API ni datos originales:
 
 ```bash
-PYTHONPATH=src:tests python -m unittest test_aemet test_aemet_dataset
+PYTHONPATH=src/backend:src/frontend:tests python -m unittest test_aemet test_aemet_dataset
 ```
 
 Fuentes: [API oficial](https://opendata.aemet.es/dist/) · [Metadatos diarios](https://opendata.aemet.es/opendata/sh/b3aa9d28) · [FAQ, retardo y condiciones de acceso](https://opendata.aemet.es/centrodedescargas/docs/FAQs150217.pdf) · [Distritos oficiales](https://services-eu1.arcgis.com/UrtTdLP2PYSxwtI6/arcgis/rest/services/L%C3%ADmites_administrativos_oficiales_del_Ayuntamiento_de_Madrid/FeatureServer/2).
@@ -147,7 +147,7 @@ Fuentes: [API oficial](https://opendata.aemet.es/dist/) · [Metadatos diarios](h
 Ejecuta desde la raíz, con Java 11 y el entorno habitual.
 
 ```bash
-.venv/bin/python src/02.3-build_aemet_hourly_panel.py
+.venv/bin/python src/backend/02.3-build_aemet_hourly_panel.py
 ```
 
 Lee directamente `data/aemet/02-diarios/diarios_estacion.csv` y el catálogo `data/aemet/01-estaciones/estaciones_madrid.csv`. Se pueden elegir otras fuentes mediante `--diarios` y `--estaciones`, otros años completos con `--desde-anio` y `--hasta-anio`, y otro destino con `--output`.
@@ -166,10 +166,10 @@ Con el panel compacto de 02.3 y Java 11, ejecuta desde la raíz el modelo que qu
 
 | Paso | Comando | Entradas y algoritmo |
 |---|---|---|
-| 03.2 | `python src/03.2-train_aemet_lr_estacion.py` | Regresión logística base con el indicativo de estación. |
-| 04.2 | `python src/04.2-train_aemet_lr_meteo.py` | Regresión logística con los 13 campos meteorológicos AEMET. |
-| 04.4 | `python src/04.4-train_aemet_lr_estacion_meteo.py` | Regresión logística con estación y los 13 campos meteorológicos. |
-| 04.6 | `python src/04.6-train_aemet_rf_estacion_meteo.py` | Bosque aleatorio con estación y los 13 campos meteorológicos. |
+| 03.2 | `python src/backend/03.2-train_aemet_lr_estacion.py` | Regresión logística base con el indicativo de estación. |
+| 04.2 | `python src/backend/04.2-train_aemet_lr_meteo.py` | Regresión logística con los 13 campos meteorológicos AEMET. |
+| 04.4 | `python src/backend/04.4-train_aemet_lr_estacion_meteo.py` | Regresión logística con estación y los 13 campos meteorológicos. |
+| 04.6 | `python src/backend/04.6-train_aemet_rf_estacion_meteo.py` | Bosque aleatorio con estación y los 13 campos meteorológicos. |
 
 Las salidas predeterminadas son `03.2-aemet_lr_estacion/`, `04.2-aemet_lr_meteo/`, `04.4-aemet_lr_estacion_meteo/` y `04.6-aemet_rf_estacion_meteo/`. El informe conjunto anterior de `03.1-modelos_aemet/` sigue siendo una fuente válida de resultados históricos. Cada pipeline meteorológico ajusta el escalador con 2019–2024. Los modelos se evalúan en las horas de 2025 al umbral de prevalencia del entrenamiento. El año 2026 queda reservado.
 
@@ -186,8 +186,8 @@ Compara los modelos dentro del mismo panel y periodo. En 2025 el Ayuntamiento cu
 La tabla también puede actualizarse con métricas ya publicadas, sin entrenar ni iniciar Spark. El primer comando incorpora las métricas de ambas ramas dentro de `data/processed/`. El segundo muestra cómo importar una ejecución en una ruta personalizada. En informes anteriores sin ruta de panel registrada puedes añadir `--panel RUTA_DEL_PARQUET` al importar un solo JSON.
 
 ```bash
-python src/training_comparison.py
-python src/training_comparison.py ruta/de/la/ejecucion/metricas.json
+python src/backend/training_comparison.py
+python src/backend/training_comparison.py ruta/de/la/ejecucion/metricas.json
 ```
 
 ## Generar los EDA por fuente
@@ -195,8 +195,8 @@ python src/training_comparison.py ruta/de/la/ejecucion/metricas.json
 Con el entorno virtual activo y las dependencias de requirements.txt instaladas, ejecuta desde la raíz el informe que necesites.
 
 ```bash
-python src/eda_ayuntamiento.py
-python src/eda_aemet.py
+python src/backend/eda_ayuntamiento.py
+python src/backend/eda_aemet.py
 ```
 
 El EDA del Ayuntamiento lee sus fuentes originales y sus productos preparados. Muestra granularidad, recuentos de lluvia y radiación solar, accidentes, evolución temporal, patrones por distrito, cobertura y etiqueta del panel horario. Su salida es [reports/eda/ayuntamiento/eda.html](../reports/eda/ayuntamiento/eda.html).
@@ -210,8 +210,8 @@ Los módulos compartidos de src contienen las lecturas, transformaciones, cálcu
 ## Entrenar y evaluar el modelo base de Spark ML
 
 ```bash
-python src/03.1-train_ayuntamiento_lr_calendario.py
-PYTHONPATH=src python -m unittest discover -s tests -p test_baseline.py
+python src/backend/03.1-train_ayuntamiento_lr_calendario.py
+PYTHONPATH=src/backend:src/frontend python -m unittest discover -s tests -p test_baseline.py
 ```
 
 Ejecuta el paso 03.1 después de completar 01.1 y 02.1. `03.1-train_ayuntamiento_lr_calendario.py` ejecuta el entrenamiento del modelo base.
@@ -225,7 +225,7 @@ La ejecución guarda en `data/processed/train/ayuntamiento/03.1-ayuntamiento_lr_
 Para añadir las explicaciones a una ejecución existente, sin volver a entrenar:
 
 ```bash
-python src/03.1-train_ayuntamiento_lr_calendario.py --explain-only
+python src/backend/03.1-train_ayuntamiento_lr_calendario.py --explain-only
 ```
 
 Puedes indicar otra ruta con `--output`. Se actualiza solo `metricas.json`, conservando los valores calculados; no se reconstruyen diagnósticos de ajuste ausentes.
@@ -242,11 +242,11 @@ Esta numeración continúa los pasos manuales 01, 02 y 03; no cambia los cortes 
 
 | Paso | Comando desde la raíz | Modelo | Variables | Salida en `data/processed/train/ayuntamiento/` |
 |---|---|---|---|---|
-| 04.1 | `python src/04.1-train_ayuntamiento_lr_meteo.py` | LR_METEO: Logistic Regression | Distrito, calendario y meteorología | `04.1-modelo_meteorologico/` |
-| 03.3 | `python src/03.3-train_ayuntamiento_rf_calendario.py` | RF_A: Random Forest | Distrito y calendario | `03.3-ayuntamiento_rf_calendario/` |
-| 04.3 | `python src/04.3-train_ayuntamiento_rf_meteo.py` | RF_B: Random Forest | Distrito, calendario y meteorología | `04.3-rf_b/` |
-| 03.4 | `python src/03.4-train_ayuntamiento_gbt_calendario.py` | GBT_A: Gradient Boosted Trees | Distrito y calendario | `03.4-ayuntamiento_gbt_calendario/` |
-| 04.5 | `python src/04.5-train_ayuntamiento_gbt_meteo.py` | GBT_B: Gradient Boosted Trees | Distrito, calendario y meteorología | `04.5-gbt_b/` |
+| 04.1 | `python src/backend/04.1-train_ayuntamiento_lr_meteo.py` | LR_METEO: Logistic Regression | Distrito, calendario y meteorología | `04.1-modelo_meteorologico/` |
+| 03.3 | `python src/backend/03.3-train_ayuntamiento_rf_calendario.py` | RF_A: Random Forest | Distrito y calendario | `03.3-ayuntamiento_rf_calendario/` |
+| 04.3 | `python src/backend/04.3-train_ayuntamiento_rf_meteo.py` | RF_B: Random Forest | Distrito, calendario y meteorología | `04.3-rf_b/` |
+| 03.4 | `python src/backend/03.4-train_ayuntamiento_gbt_calendario.py` | GBT_A: Gradient Boosted Trees | Distrito y calendario | `03.4-ayuntamiento_gbt_calendario/` |
+| 04.5 | `python src/backend/04.5-train_ayuntamiento_gbt_meteo.py` | GBT_B: Gradient Boosted Trees | Distrito, calendario y meteorología | `04.5-gbt_b/` |
 
 Random Forest combina muchos árboles; GBT añade árboles sucesivos que corrigen errores del conjunto anterior. A significa sin meteorología y B con meteorología. Las variantes con meteorología usan temperatura, precipitación, humedad y viento observados durante la hora objetivo: son experimentos retrospectivos. El tratamiento de ausencias se ajusta solo con entrenamiento y conserva indicadores de medición ausente.
 
@@ -259,23 +259,23 @@ Los árboles base 03.3 y 03.4 se pueden ejecutar después del 03.1. Los árboles
 Pruebas sintéticas de las etapas meteorológica y de árboles:
 
 ```bash
-PYTHONPATH=src:tests python -m unittest test_weather test_tree_models
+PYTHONPATH=src/backend:src/frontend:tests python -m unittest test_weather test_tree_models
 ```
 
-Validación local del 24 de noviembre de 2026: las diez pruebas de `PYTHONPATH=src:tests python -m unittest discover -s tests` pasaron, incluidas las de streaming. La suite sintética verifica la imputación meteorológica, la selección temporal, la recarga y la publicación independiente de RF_A, RF_B, GBT_A y GBT_B, incluido el rechazo de salidas existentes. Los resultados reales de entrenamientos anteriores están en la tabla comparativa. Las pruebas sintéticas comprueban el funcionamiento del código y sus salidas.
+Validación local del 24 de noviembre de 2026: las diez pruebas de `PYTHONPATH=src/backend:src/frontend:tests python -m unittest discover -s tests` pasaron, incluidas las de streaming. La suite sintética verifica la imputación meteorológica, la selección temporal, la recarga y la publicación independiente de RF_A, RF_B, GBT_A y GBT_B, incluido el rechazo de salidas existentes. Los resultados reales de entrenamientos anteriores están en la tabla comparativa. Las pruebas sintéticas comprueban el funcionamiento del código y sus salidas.
 
 ## Modelos de recuento de las fases 03 y 04
 
 Estos pasos predicen **cuántos** accidentes habrá en un distrito durante un día o una hora, en lugar de si habrá alguno. Leen el panel `02-panel_distrito_hora` del paso 02.1, así que usan exactamente los mismos accidentes y horas que los clasificadores. Ejecútalos después de 02.1; 04.8 y 04.10 necesitan además 02.2.
 
 ```bash
-python src/03.5-train_ayuntamiento_conteo_diario.py
-python src/03.6-train_ayuntamiento_conteo_horario.py
-python src/04.7-train_ayuntamiento_conteo_diario_meteo.py --desfase 0
-python src/04.8-train_aemet_conteo_diario_meteo.py --desfase 1
-python src/04.9-train_ayuntamiento_conteo_horario_meteo.py --desfase 0
-python src/04.10-train_aemet_conteo_horario_meteo.py --desfase 0 --distrito 13
-PYTHONPATH=src:tests python -m unittest test_count_models
+python src/backend/03.5-train_ayuntamiento_conteo_diario.py
+python src/backend/03.6-train_ayuntamiento_conteo_horario.py
+python src/backend/04.7-train_ayuntamiento_conteo_diario_meteo.py --desfase 0
+python src/backend/04.8-train_aemet_conteo_diario_meteo.py --desfase 1
+python src/backend/04.9-train_ayuntamiento_conteo_horario_meteo.py --desfase 0
+python src/backend/04.10-train_aemet_conteo_horario_meteo.py --desfase 0 --distrito 13
+PYTHONPATH=src/backend:src/frontend:tests python -m unittest test_count_models
 ```
 
 - **Periodos.** Entrenamiento 2019–2024 sin marzo de 2020 a junio de 2021 (COVID), validación 2025 para elegir hiperparámetros y 2026 como evaluación final, que no interviene en ninguna elección.
@@ -290,7 +290,7 @@ PYTHONPATH=src:tests python -m unittest test_count_models
 Desde la raíz y con el entorno anterior, ejecuta la fase 2 si aún falta su directorio de salida. Después ejecuta:
 
 ```bash
-python src/04.1-train_ayuntamiento_lr_meteo.py
+python src/backend/04.1-train_ayuntamiento_lr_meteo.py
 ```
 
 El comando utiliza el Parquet del panel y las predicciones guardadas de fase 2. Acepta `--panel`, `--baseline` y `--output`. Para repetirlo selecciona otra salida. En `data/processed/train/ayuntamiento/04.1-modelo_meteorologico/` quedan el pipeline recargable, las tres predicciones por distrito e instante, `comparacion.md` y `metricas.json` con calibración, matriz de confusión y número de valores ausentes o inválidos por magnitud. La comparación usa el umbral de fase 2 y todas las casillas de 2025, incluidas las que carecen de mediciones.
@@ -299,67 +299,72 @@ La regresión recibe las cuatro columnas de distrito y calendario más temperatu
 
 ## Paso 05 — Structured Streaming con históricos de 2026
 
-Es una reproducción simulada con Spark Structured Streaming real: usa `readStream`, `writeStream`, ventanas de una hora y dos checkpoints. No es una fuente de accidentes en tiempo real. `05-streaming.py` contiene la producción, el control y la evaluación; `replay_stream.py` contiene las consultas y los consumidores efectivos.
+Es una reproducción histórica con `readStream`, `writeStream`, ventanas de una hora y dos checkpoints. El modelo por defecto es **GLM_CONTEO_A**, Poisson horario sin meteorología contemporánea. Se selecciona por sus resultados de 2025, no por el día de 2026 reproducido. El ganador retrospectivo B usa meteorología de la misma hora y no se utiliza para anticipar.
 
-Necesita el panel del 02 y GBT_A del 03.4, con su `metricas.json`. Si falta el modelo, ejecuta primero:
-
-```bash
-python src/03.4-train_ayuntamiento_gbt_calendario.py
-```
-
-Se utiliza GBT_A porque sus entradas (distrito y calendario) se conocen al inicio de la hora. No se utiliza meteorología observada de la hora futura ni se vuelve a entrenar. Mantiene el umbral fijado con 2019–2024 y deja los resultados reales de 2026 fuera de la emisión de la predicción.
-
-Con el entorno virtual activo y Java 11 configurado, comprueba las entradas sin iniciar Spark ni crear salidas:
+Necesita el panel 02.1 y el artefacto de 03.6. Si falta este último, permite reproducir solo la familia Poisson con la misma preparación y sus dos valores de regularización originales:
 
 ```bash
-python src/05-streaming.py comprobar 2026-03-15
+python src/backend/03.6-train_ayuntamiento_conteo_horario.py --solo-poisson
 ```
 
-Selecciona un día entre enero y agosto de 2026. Para ver primero dos horas físicas del día:
+Este entrenamiento mantiene 2019–2024 sin marzo de 2020 a junio de 2021, elige regularización en 2025 y no utiliza 2026 para elegir. Guarda `modelo/` y `metricas.json` en `data/processed/train/ayuntamiento/03.6-ayuntamiento_conteo_horario/`. Rechaza una salida existente; no vuelvas a entrenar si ya está disponible. Sin `--solo-poisson`, los scripts de recuento conservan las cinco familias.
+
+Desde la raíz, con el entorno virtual y Java 11:
 
 ```bash
-python src/05-streaming.py nueva 2026-03-15 --hasta-hora 2
-python src/05-streaming.py estado 2026-03-15
+source .venv/bin/activate
+export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+export SPARK_LOCAL_IP=127.0.0.1
+unset SPARK_HOME
+python src/backend/05-streaming.py comprobar 2026-03-15
+python src/backend/05-streaming.py nueva 2026-03-15 --hasta-hora 2
+python src/backend/05-streaming.py estado 2026-03-15
+python src/backend/05-streaming.py reanudar 2026-03-15 --hasta-hora 3
+python src/backend/05-streaming.py reanudar 2026-03-15
+python src/backend/05-streaming.py validar 2026-03-15
+cat data/processed/streaming/ayuntamiento/05-streaming-poisson/2026-03-15/evaluacion.json
 ```
 
-La salida predeterminada es `data/processed/streaming/ayuntamiento/05-streaming/2026-03-15/`. `nueva` requiere una ruta que no exista. Para repetir desde cero conserva la ejecución anterior y añade `--salida data/processed/streaming/ayuntamiento/05-streaming/2026-03-15-revision` a todos los comandos de esa copia.
+`--hasta-hora 3` significa tres horas totales desde medianoche. Sin límite, `reanudar` completa el día. La salida por defecto es `data/processed/streaming/ayuntamiento/05-streaming-poisson/AAAA-MM-DD/`. `nueva` exige que no exista. Para repetir, elige otra `--salida` y úsala en todos los comandos; no borres ejecuciones anteriores. La ruta Java corresponde al entorno Linux local y puede variar en otro equipo.
 
-Completa la jornada y valida contra el panel batch:
+**Cómo se construyen las entradas.** Antes de iniciar las consultas se congela una semilla completa de 35 días físicos anteriores a la primera hora del día. Son como máximo 17.640 casillas agregadas, sin registros personales. Después, cada emisión incorpora únicamente los cierres ya publicados de horas anteriores. Se reproducen exactamente las variables de `hourly_history`: retardos de 1, 24 y 168 horas, medias de 24 horas, cuatro semanas equivalentes, últimas 28 observaciones de la misma hora local y media de ciudad. Se incluyen calendario, festivos y tendencia. Los 35 días cubren las ventanas locales también tras el cambio de hora de marzo.
+
+**Emisión y observación.** En t se publican las 21 predicciones antes de revelar los accidentes de t. Poisson produce `recuento_esperado = λ`, que se convierte en `probabilidad = 1 − exp(−λ)` y se compara con el umbral común 0,096036. `historial_hasta = t − 3600` permite auditar el corte. No se utiliza meteorología de t ni se reentrena en streaming. La simulación supone que el recuento de una hora está disponible al cerrarla; un despliegue real tendría que considerar el retraso de publicación.
+
+**Recuperación.** Los checkpoints conservan progreso y estado; el historial se reconstruye con la copia congelada y los cierres confirmados. Se verifica la huella de la semilla y del modelo. La publicación es idempotente frente a repetir micro-lotes. No se permite reanudar con otro modelo ni convertir una ejecución GBT existente a Poisson.
+
+**Compatibilidad GBT.** Para consultar o reanudar las ejecuciones anteriores utiliza su misma salida y `--modelo gbt`:
 
 ```bash
-python src/05-streaming.py reanudar 2026-03-15
-python src/05-streaming.py validar 2026-03-15
-cat data/processed/streaming/ayuntamiento/05-streaming/2026-03-15/evaluacion.json
+python src/backend/05-streaming.py reanudar 2026-03-15 --modelo gbt --salida data/processed/streaming/presentacion_01
+python src/backend/05-streaming.py validar 2026-03-15 --modelo gbt --salida data/processed/streaming/presentacion_01
 ```
 
-`--hasta-hora N` indica el total de horas físicas desde medianoche que debe alcanzar la ejecución; al reanudar no significa N horas adicionales. Sin el límite se procesa el día completo. Ctrl+C solicita la parada al terminar la fase en curso; `reanudar` recupera los offsets y el estado. Un directorio admite un único escritor local. La huella del modelo y sus métricas se registra en `ejecucion.json`: si se cambian, se rechaza la reanudación. Las ejecuciones antiguas con manifiesto versión 1 se conservan, pero requieren el código anterior para reanudarse; usa un directorio nuevo con el paso 05.
-
-Al inicio de cada hora simulada se publican 21 probabilidades, una por distrito. Después se revelan los recuentos históricos de esa hora; la consulta los agrega y publica el cierre y el acumulado diario. El productor espera el commit de Spark entre ambas fases. Las horas siguen Europe/Madrid y se representan con instantes absolutos, incluida la jornada de 23 horas del 29 de marzo.
-
-| Salida | Para qué sirve |
+| Salida | Lectura |
 |---|---|
-| `estado.json` | Avance, hora simulada, ventanas cerradas y accidentes acumulados. Se consulta sin Spark con la acción `estado`. |
-| `predicciones/` | Probabilidad y decisión emitidas antes de revelar el resultado de cada hora. |
-| `cerradas/` | Accidentes observados, etiqueta, acierto y acumulado por distrito y hora. |
-| `checkpoint_calendario/`, `checkpoint_accidentes/` | Offsets y estado necesarios para reanudar; no los edites. |
-| `evaluacion.json` | Precision, Recall, F1, PR-AUC, Brier, matriz de confusión y calibración, con explicaciones breves. Se genera con `validar` tras cerrar el día. |
+| `estado.json` | Modelo, hora simulada, horas emitidas y cerradas, casillas, accidentes y mensajes internos. |
+| `predicciones/` | Recuento esperado, probabilidad, decisión, modelo e instante límite del historial. |
+| `cerradas/` | Predicción anterior más recuento observado, etiqueta, acierto y acumulado del distrito. |
+| `historial/` | Semilla congelada y huella. No modificarla. |
+| `checkpoint_calendario/`, `checkpoint_accidentes/` | Estado interno de Spark; no editar. |
+| `evaluacion.json` | Conciliación y métricas tras completar el día. `diferencias_batch = 0` no significa predicciones perfectas. |
 
-`diferencias_batch = 0` indica que la conciliación por distrito y hora pasó; si encuentra una discrepancia, la validación falla. La evaluación describe solo el tramo reproducido, no el rendimiento en todo 2026. [Estructura de las salidas](dataset.md#salidas-incrementales-de-la-reproducción)
+**Resultados comprobados el 1 de diciembre de 2026.** Poisson en `data/processed/streaming/presentacion_poisson/`: 24 horas, 504 casillas, 46 accidentes en 44 casillas positivas y cero diferencias batch. Matriz: TP 22, FP 166, TN 294, FN 22; precision 11,70 %, recall 50,00 %, PR-AUC 0,14620 y Brier 0,07846. GBT en el mismo día conserva PR-AUC 0,15437 y Brier 0,07823: Poisson no mejora todas las métricas de esta jornada, aunque fue mejor en 2025. No se cambia la elección usando el día de demostración.
 
-Pruebas sintéticas del calendario, consultas, recuperación, inferencia y evaluación:
+Pruebas reproducibles:
 
 ```bash
-PYTHONPATH=src:tests python -m unittest test_replay test_streaming_flow
+PYTHONPATH=src/backend:src/frontend:tests python -m unittest test_replay test_streaming_flow test_poisson_streaming
 ```
 
-Validación local del paso 05: cinco pruebas sintéticas aprobadas. Se verificaron ambas consultas con inferencia GBT_A, parada tras una hora, recuperación de checkpoints, conservación de la primera predicción y del identificador de consulta, conciliación de cuatro franjas y rechazo de un artefacto modificado. No se ejecutó la jornada real con el modelo del 03.4, que todavía falta en las salidas locales.
+Las pruebas nuevas contrastan el historial con Spark batch en los cambios de hora de marzo y octubre, ignoran cierres presentes y futuros, rechazan meteorología contemporánea y verifican dos consultas reales con parada, recuperación, conversión probabilística y rechazo de semilla alterada.
 
-La demostración histórica documentada con la versión anterior cubrió el 15 de marzo, 504 franjas y recuperación entre procesos. No implica que el paso 05 actualizado ya se haya ejecutado con el modelo nuevo y los datos reales; comprueba su estado local mediante los comandos anteriores.
+La suite completa del 1 de diciembre de 2026 pasó las 57 pruebas con PySpark 3.5.7 y Java 11: `PYTHONPATH=src/backend:src/frontend:tests python -m unittest discover -s tests`.
 
 
 ## Verificación de la reorganización
 
-La reorganización inicial pasó 32 pruebas sintéticas y los 17 comandos de fase respondieron a `--help`. La revisión posterior de 02.3 genera 350.640 horas de 2019–2026 completos con lluvia reconstruida. Para repetir las pruebas desde la raíz, con el entorno activado y Java 11 configurado, ejecuta `PYTHONPATH=src:tests python -m unittest discover -s tests`.
+La reorganización inicial pasó 32 pruebas sintéticas y los 17 comandos de fase respondieron a `--help`. La revisión posterior de 02.3 genera 350.640 horas de 2019–2026 completos con lluvia reconstruida. Para repetir las pruebas desde la raíz, con el entorno activado y Java 11 configurado, ejecuta `PYTHONPATH=src/backend:src/frontend:tests python -m unittest discover -s tests`.
 
 La tabla comparativa conserva las evaluaciones históricas. Cada nueva ejecución publica los CSV y modelos en las rutas reorganizadas y actualiza la tabla. Si un modelo anterior ya no está en la copia local, ejecuta su entrenamiento y los pasos de referencia requeridos para recuperarlo.
 
@@ -370,3 +375,354 @@ Cada comando EDA añade a su informe los registros, lluvia, sol y unidades de lo
 Las categorías de precipitación son lluvia positiva o traza Ip, cero identificado y valor sin identificar. Acum y valores ausentes o inválidos se consideran sin identificar cuando falta evidencia de precipitación positiva. El panel AEMET horario utiliza su intensidad reconstruida y los ceros acordados por el equipo.
 
 El recuento solar es independiente y se desglosa en valor positivo, cero y sin identificar. Usa radiación solar municipal e insolación diaria AEMET. La insolación diaria repetida en un panel horario o en accidentes describe el día de contexto. Las categorías de lluvia y sol pueden coincidir. Los datos originales municipales tienen una granularidad diferente y su clasificación meteorológica aparece como «No aplica». Los datasets preparados comparten datos de origen y sus filas no deben sumarse como observaciones independientes.
+
+## Dashboard local — etapa 1
+
+Desde la raíz, instala las dependencias en el entorno virtual y prepara el resumen:
+
+```bash
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python src/backend/dashboard_data.py
+.venv/bin/python src/frontend/dashboard.py
+```
+
+Abre `http://127.0.0.1:8050`. Para otro puerto: `.venv/bin/python src/frontend/dashboard.py --puerto 8051`.
+
+La pantalla permite filtrar fechas inclusivas y distritos y agrupar por semana (lunes a domingo), mes o año. Muestra accidentes registrados, franjas distrito-hora, porcentaje de franjas con accidentes y cobertura de al menos una variable meteorológica. Vaciar distritos o invertir fechas muestra una selección sin datos. Los periodos extremos pueden estar incompletos.
+
+El resumen `data/processed/dashboard/resumen_diario.csv` se genera desde el panel 02.1 y conserva el calendario Europe/Madrid, incluidos días de 23 y 25 horas. Se validan claves distrito + instante antes de agregar. No contiene expedientes ni registros personales. Dash lee únicamente el agregado una vez al arrancar: si cambia el panel, vuelve a generar el resumen y reinicia la aplicación. La preparación retiene las claves para comprobar unicidad; su memoria crece con el panel.
+
+Validación del 3 de diciembre de 2026: 1.411.179 franjas, 151.712 accidentes, 138.954 positivas, 1.272.225 negativas, 918.640 franjas con alguna medición y 492.539 sin ninguna. El CSV consolidado de accidentes y el panel son universos distintos; los indicadores de esta pantalla proceden exclusivamente del panel.
+
+```bash
+PYTHONPATH=src/backend:src/frontend:tests .venv/bin/python -m unittest test_dashboard test_eda_datasets
+```
+
+Pasaron las nueve pruebas de esta selección, incluida una llamada HTTP real al callback de Dash mediante el cliente de pruebas. No se repitió la suite Spark completa. La revisión visual en navegador queda pendiente. Esta entrega no incluye mapas, calidad de estaciones, inferencia ni streaming.
+
+**Apariencia del dashboard.** El selector «Apariencia» permite alternar entre oscuro (inicial) y claro; la elección se guarda localmente en el navegador. El tema afecta también al gráfico y a los controles, sin cambiar los datos ni los filtros. Tras actualizar el código, reinicia `src/frontend/dashboard.py` y recarga la página para ver el selector.
+
+## Dashboard local — etapa 2: mapas
+
+Prepara la consulta horaria una vez y reinicia Dash:
+
+```bash
+.venv/bin/python src/backend/dashboard_geography.py
+.venv/bin/python src/frontend/dashboard.py
+```
+
+La aplicación sigue en `http://127.0.0.1:8050`. Si partes de cero, ejecuta también `src/backend/dashboard_data.py` antes de abrirla. La preparación crea `data/processed/dashboard/mapas.sqlite`, un resultado reproducible que se regenera al ejecutar el comando. No modifica el panel original. Después de cambiar el panel, vuelve a preparar ambos resultados.
+
+El mapa de concentración utiliza el periodo y los distritos de arriba, más sus propios filtros de días de semana y rango inclusivo de horas locales. Muestra recuentos, no tasas de riesgo. Los distritos fuera de selección quedan sin colorear; cero accidentes es una observación distinta de ausencia de selección. La escala azul/violeta se adapta a cada selección.
+
+El mapa de acumulación tiene su propio selector de fecha y muestra el día completo en los 21 distritos, independientemente de los filtros del primer mapa. Incluye deslizador horario y botones propios de Dash: Reproducir, Pausa y Reiniciar. El estado muestra la fecha, la hora, el paso y los accidentes de la hora y acumulados. Al cambiar de fecha vuelve al inicio en pausa; al terminar se detiene automáticamente. Los recuentos del día se consultan una sola vez y cada paso conserva el zoom del mapa. Comienza en cero y cada paso incorpora los accidentes de la hora indicada. El tooltip muestra accidentes de esa hora y acumulado. La escala naranja/roja es fija para todo el día, pero puede cambiar entre fechas. Las horas repetidas incluyen su offset UTC. Se rechazan días incompletos sin imputar sus casillas como cero.
+
+La cartografía oficial se lee de `data/aemet/01-estaciones/distritos_wgs84.geojson`; los códigos oficiales enlazan con `config/districts.json`. No se usan teselas externas. Los mapas respetan la apariencia claro/oscuro. Esta etapa usa históricos del panel; la integración con las salidas de Structured Streaming sigue pendiente.
+
+```bash
+PYTHONPATH=src/backend:src/frontend:tests .venv/bin/python -m unittest test_dashboard test_dashboard_maps
+```
+
+Validación del 3 de diciembre de 2026: ocho pruebas aprobadas, base local con 1.411.179 casillas y 151.712 accidentes. Acumulaciones reales: 30/03/2025, 23 horas y 53 accidentes; 26/10/2025, 25 horas y 73 accidentes; 15/03/2026, 24 horas y 46 accidentes. El callback del mapa diario responde HTTP 200. La inspección visual y la reproducción en navegador quedan pendientes de revisión local con el equipo.
+
+**Comprobar la actualización geográfica.** Sobre el mapa de concentración aparece el total de accidentes, distritos, periodo y horas de la selección, junto con un indicador de carga al consultar. La escala se recalcula por selección: colores similares pueden representar recuentos diferentes. En 2025, Centro y Retiro suman 2.309 accidentes con todos los días y horas; limitando a lunes de 00:00 a 06:00, suman 21. Esta comprobación pasó por el callback HTTP y se añadió una prueba sintética de cambio de filtro. Las nueve pruebas de dashboard/mapas pasan. Si el navegador no refleja esos cambios, queda por identificar si falla el filtrado, la reproducción o el dibujo inicial; la respuesta del servidor por sí sola no verifica el renderizado del navegador.
+
+## Arquitectura: data, backend y frontend
+
+La reorganización separa físicamente los scripts sin cambiar las rutas de fuentes, paneles, modelos, checkpoints ni informes:
+
+| Parte | Ubicación | Responsabilidad |
+|---|---|---|
+| Data | `data/` y catálogos de `config/` | Fuentes originales, cartografía y productos preparados. |
+| Backend | `src/backend/` | Scripts 01–05, transformaciones, EDA, entrenamiento, evaluación, streaming, preparación de resúmenes y consultas SQL. |
+| Frontend | `src/frontend/` | Aplicación Dash, filtros, callbacks de presentación, figuras, mapas y CSS en `assets/`. |
+
+Los módulos del backend conservan sus nombres e imports internos. `script_modules.py` continúa junto a los scripts numerados que carga. Las rutas calculadas a partir de `__file__` apuntan a la raíz del proyecto desde la nueva profundidad. Dash sigue siendo una sola aplicación; sus callbacks consultan funciones del backend sin una API adicional.
+
+Para abrir la interfaz desde la raíz:
+
+```bash
+.venv/bin/python src/frontend/dashboard.py
+```
+
+Para preparar sus datos, si hace falta regenerarlos:
+
+```bash
+.venv/bin/python src/backend/dashboard_data.py
+.venv/bin/python src/backend/dashboard_geography.py
+```
+
+Para ejecutar las pruebas con ambas carpetas disponibles para importar:
+
+```bash
+PYTHONPATH=src/backend:src/frontend:tests .venv/bin/python -m unittest discover -s tests
+```
+
+Las pruebas de Spark requieren Java 11 y permisos para abrir sockets locales. El documento `src/memoria.md` conserva su ubicación; no forma parte del código reorganizado. La bitácora conserva rutas históricas de decisiones anteriores; esta sección y los comandos de la guía utilizan las rutas vigentes.
+
+**Validación de la separación (3 de diciembre de 2026):** 66 pruebas aprobadas en la suite completa con PySpark 3.5.7 y Java 11, 24 entradas verificadas con `--help` y respuestas HTTP 200 para página, layout y CSS. La suite Spark se ejecutó fuera del aislamiento por sus sockets locales. No se repitieron entrenamientos sobre datos reales. Revisión visual en navegador pendiente.
+
+**Continuación de etapa 2 — controles de reproducción.** La aplicación ya no depende de fotogramas animados de Plotly para avanzar el mapa diario: un reloj de Dash actualiza la hora seleccionada. Reproducir continúa desde el paso actual (o desde cero si terminó), Pausa conserva la hora y Reiniciar vuelve a cero en pausa. El deslizador permite inspeccionar cualquier hora. La lectura ausente o un día incompleto muestran un mensaje y no activan el reloj. Se mantienen los marcos individuales y ambos temas.
+
+Validación de esta continuación: 16 pruebas de dashboard, mapas y EDA aprobadas, incluida la secuencia de carga, reproducción, pausa, reinicio, parada final, cambio de fecha y actualización del mapa mediante HTTP. Los días reales de 23, 25 y 24 horas conservan sus totales de 53, 73 y 46 accidentes respectivamente. No fue necesario regenerar la base de mapas ni reentrenar modelos. La revisión visual en navegador y la conexión al streaming siguen pendientes.
+
+**Arranque directo del dashboard.** La entrada `src/frontend/dashboard.py` localiza el backend mediante su propia ruta, sin configurar `PYTHONPATH`. Desde la raíz ejecuta `.venv/bin/python src/frontend/dashboard.py`. En PyCharm, elige ese archivo como script y el intérprete `.venv/bin/python` del proyecto. La ubicación de trabajo no afecta a las rutas de datos. Para otro puerto añade `--puerto 8051`. Si falta Dash, instala las dependencias con `.venv/bin/python -m pip install -r requirements.txt`.
+
+La corrección se verificó arrancando un servidor real desde `/tmp`, sin `PYTHONPATH`: página, layout y CSS respondieron HTTP 200 y la consulta diaria de 15/03/2026 devolvió 24 horas y 46 accidentes. El servidor temporal se cerró tras la comprobación.
+
+## Dashboard local — etapa 3: meteorología y calidad
+
+Los agregados de esta entrega ya están preparados en la copia local. Para abrirla:
+
+```bash
+.venv/bin/python src/frontend/dashboard.py
+```
+
+Para regenerar únicamente los nuevos agregados:
+
+```bash
+.venv/bin/python src/backend/dashboard_weather.py
+```
+
+Este comando lee los meteorológicos originales y el panel horario existente, conserva ambos y genera `data/processed/dashboard/calidad_estaciones.csv` y `lluvia_diaria.csv`. No entrena modelos ni inicia Spark. Reinicia Dash después de regenerarlos. Si faltan los agregados, la aplicación muestra el comando pendiente en la sección meteorológica.
+
+La vista de calidad utiliza los filtros superiores de periodo y distrito y un selector de magnitud para el mapa, el ranking y la tabla de porcentajes. La gráfica de disponibilidad muestra barras por estación para una magnitud elegida con su propio selector. Su filtro de estaciones permite comparar una o varias; las opciones se ajustan a los distritos superiores. Estos filtros son independientes de la magnitud del mapa y del ranking. El mapa y la disponibilidad utilizan las 21 estaciones municipales iniciales declaradas en `config/dashboard_stations.json`, junto con los límites distritales oficiales y sin teselas externas. Los puntos grises del mapa y las estaciones indicadas como «sin registros» en disponibilidad significan que no hay publicaciones evaluables para esa estación y magnitud en la selección, no un 0 % de validez. Los distritos sin estación propia no reciben calidad imputada de otra zona.
+
+La unidad es la casilla publicada H01–H24 en una fila original de estación, magnitud y fecha de origen. Se conserva esa fecha de origen: H24 puede corresponder al día civil siguiente y no se equipara a una hora física de accidente. El denominador no inventa mediciones para meses sin archivo ni variables no publicadas. Las filas repetidas de las fuentes cuentan como publicaciones, no como observaciones únicas. No se presupone que una magnitud corresponda a un sensor físico independiente.
+
+Los estados son exclusivos y siguen este orden: ausencia de valor; no finito; texto no numérico; fuera del rango existente del modelo; bandera distinta de V; válido. Para temperatura se usa −40 a 60 °C, precipitación 0 a 300 mm, humedad 0 a 100 % y viento 0 a 100 m/s. Las otras tres magnitudes solo requieren valor finito y bandera V: no se han añadido límites de plausibilidad nuevos. Una bandera V no garantiza por sí sola plausibilidad física. La tabla desglosa porcentajes de todos los estados y el ranking muestra la proporción con incidencias entre casillas publicadas, no un recuento de sensores defectuosos.
+
+La comparación con accidentes procede exclusivamente del panel completo, usa el calendario Europe/Madrid y muestra accidentes, franjas, franjas positivas y porcentaje positivo para lluvia mayor que cero, cero observado, sin medición y valor inválido. El cuarto grupo conserva negativos o valores superiores a 300 mm sin mezclarlos con cero ni con ausencia. Un grupo sin casillas muestra proporción no estimable. La meteorología es observada durante la misma hora: el gráfico describe asociación y no causalidad ni predicción anticipada. Las variables del accidente no generan meteorología.
+
+Verificación real del 3 de diciembre de 2026: 238.039 agregados diarios de calidad en las siete magnitudes del panel; 5.712.936 casillas publicadas, de las que 5.617.570 cumplen la regla de validez, 1.331 quedan fuera de los límites existentes y 94.035 son rechazadas por bandera. No hay ausentes, textos no numéricos ni no finitos en esas casillas originales; esto no implica cobertura completa del calendario. La magnitud 80 aporta otras 420 filas originales y está fuera de esta vista.
+
+| Grupo de precipitación | Franjas | Accidentes | Franjas con accidentes |
+|---|---:|---:|---:|
+| 0 mm | 471.111 | 42.585 | 39.466 |
+| Más de 0 mm | 25.265 | 3.158 | 2.824 |
+| Sin medición | 914.803 | 105.969 | 96.664 |
+
+No se encontraron negativos ni valores superiores a 300 mm en el panel de esta ejecución. Los grupos suman 1.411.179 franjas, 151.712 accidentes y 138.954 positivas.
+
+```bash
+PYTHONPATH=src/backend:src/frontend:tests .venv/bin/python -m unittest test_dashboard_weather test_dashboard test_dashboard_maps test_eda_datasets
+```
+
+Las 21 pruebas pasan, incluidos ceros frente a ausencias, estados exclusivos, casillas inválidas, estaciones no evaluables, conservación de denominadores y callbacks HTTP sintéticos. Los callbacks nuevos también responden HTTP 200 con los agregados reales. La comprobación visual en navegador queda pendiente. No se repite la suite Spark porque no se altera su pipeline.
+
+**Disponibilidad con filtros.** A petición del equipo, la matriz conjunta se sustituye por barras horizontales para una sola magnitud. Cambiar la magnitud o las estaciones actualiza únicamente esa gráfica; periodo, distritos y apariencia siguen aplicándose desde arriba. Al vaciar estaciones se muestra una selección sin datos. Si cambian los distritos se conservan las estaciones compatibles; si ninguna anterior pertenece a la nueva selección se ofrecen las del nuevo distrito. El porcentaje sigue usando las casillas publicadas y el tooltip muestra el denominador. No hay que regenerar agregados. Se verifica por HTTP que cambiar de magnitud cambia la serie y que quitar estaciones elimina sus barras.
+
+## Informe de avance del dashboard en LaTeX
+
+El informe se guarda en `reports/avance_dashboard/informe_avance_dashboard.tex` y su PDF en la misma carpeta. Usa la plantilla académica facilitada por el autor y el escudo extraído de la portada de la propuesta original. Contrasta las seis secciones de la propuesta de 19 de noviembre de 2026 con el estado verificado del 3 de diciembre: la evolución temporal de incidencias, la predicción interactiva y la monitorización conectada a streaming siguen pendientes.
+
+Para recompilar con una distribución LaTeX disponible en el equipo, ejecuta desde `reports/avance_dashboard/`:
+
+```bash
+pdflatex informe_avance_dashboard.tex
+pdflatex informe_avance_dashboard.tex
+```
+
+También puede compilarse con `tectonic informe_avance_dashboard.tex`. Hay que conservar `escudo_universidad.png` junto al fuente. La compilación de esta entrega usa Tectonic temporal en `/tmp`, sin añadir dependencias al entorno Python del proyecto. El informe conserva el profesor indicado en la plantilla del usuario; la referencia a la propuesta identifica por separado el documento original.
+
+**Formato final del informe:** por petición del autor, el informe se reduce a dos páginas, sin índice ni desarrollo técnico. Resume funcionalidades disponibles, pendientes y ajustes realizados respecto a la propuesta.
+
+**Selección de estaciones del dashboard:** las vistas de calidad se limitan a las primeras 21 filas del catálogo municipal original mediante una lista explícita de códigos en `config/dashboard_stations.json` (hasta el código 110). Se excluyen de la interfaz los códigos 111–115. Los originales y agregados completos se conservan; no hace falta regenerarlos. Reinicia Dash y recarga el navegador para actualizar el selector de estaciones. Los filtros de distrito pueden reducir aún más las estaciones disponibles.
+
+## Navegación del dashboard por pestañas
+
+La interfaz se organiza en **Resumen**, **Mapa por distrito**, **Acumulación diaria**, **Calidad meteorológica** y **Accidentes y lluvia**. En calidad, las subpestañas permiten elegir **Mapa de estaciones**, **Disponibilidad** o **Incidencias**. El bloque **Filtros generales** despliega periodo, distritos y agrupación temporal; los selectores conservan sus valores al cambiar de temática. La agrupación afecta a la evolución temporal del resumen. Las tablas detalladas y los criterios de lectura se despliegan cuando se necesitan. Los modos claro y oscuro siguen siendo globales. La pestaña principal elegida se recuerda durante la sesión del navegador. Los gráficos solicitan reajuste de tamaño al mostrarse.
+
+Esta organización no cambia datos, resultados ni las 21 estaciones seleccionadas y no requiere regenerar agregados. Si la aplicación está abierta, hay que reiniciarla y recargar la página para cargar la navegación nueva.
+
+
+## Evolución temporal de incidencias meteorológicas
+
+En **Calidad meteorológica → Incidencias**, la gráfica temporal permite elegir semana, mes o año. Utiliza el periodo y los distritos de los filtros generales y la magnitud del mapa y del ranking. Conserva las 21 estaciones configuradas para el dashboard.
+
+Cada serie representa un estado exclusivo: ausente, no finito, no numérico, anómalo o rechazado por bandera. El porcentaje se calcula sumando las casillas del estado y dividiendo entre todas las casillas publicadas del periodo seleccionado; no se promedian porcentajes de estaciones. El tooltip muestra ambos recuentos. Los periodos intermedios sin publicaciones cortan las líneas; los extremos pueden ser parciales. Se conserva la fecha de origen H01–H24, sin reinterpretarla como instantes de cambio de hora.
+
+No hace falta regenerar agregados. Reinicia con `.venv/bin/python src/frontend/dashboard.py`, recarga la página y abre la pestaña Incidencias. Validación reproducible:
+
+```bash
+PYTHONPATH=src/backend:src/frontend:tests .venv/bin/python -m unittest test_dashboard_weather test_dashboard test_dashboard_maps test_eda_datasets
+```
+
+Resultado: 26 pruebas aprobadas, incluidas ponderación por publicaciones, huecos, filtros vacíos y callback HTTP de la nueva gráfica. La revisión visual en navegador queda pendiente.
+
+
+## Filtros y fuentes según la vista activa
+
+Las pestañas aparecen antes de «Filtros de la vista». Periodo y distritos se muestran en Resumen, Mapa por distrito, Calidad meteorológica y Accidentes y lluvia, donde sí afectan a los resultados. La agrupación semanal/mensual/anual de ese bloque solo aparece en Resumen. En Acumulación diaria se oculta el bloque compartido: usa el día y el control horario propios, sobre los 21 distritos. Las selecciones se conservan al cambiar de pestaña.
+
+El estado de selección del resumen permanece dentro de Resumen. Las notas «Fuentes y criterios de esta vista» pertenecen a la pestaña visible: panel y resumen diario, recuentos geográficos, reproducción histórica o comparación por precipitación. Calidad meteorológica tiene notas específicas para Mapa de estaciones, Disponibilidad e Incidencias, sobre publicaciones H01–H24, sin utilizar denominadores de accidentes. El selector compartido de magnitud cambia su etiqueta entre mapa e incidencias; Disponibilidad mantiene su selector propio.
+
+Para ver los cambios, reinicia `.venv/bin/python src/frontend/dashboard.py` y recarga el navegador. No hace falta regenerar datos. Validación: 28 pruebas aprobadas de dashboard, mapas, meteorología y EDA, incluidas las respuestas HTTP de visibilidad por pestaña. Revisión visual en navegador pendiente.
+
+
+## Adaptación del dashboard al tamaño disponible
+
+El dashboard permite que filtros, indicadores y pestañas se distribuyan en varias filas; tablas extensas tienen desplazamiento dentro de su contenedor. Los mapas y series usan alturas adaptadas a la ventana. La disponibilidad aumenta su altura con el número de estaciones seleccionado para mantener las etiquetas legibles.
+
+El recurso `src/frontend/assets/dashboard_resize.js` observa el tamaño de los contenedores de Plotly y solicita su reajuste al cambiar ventana, pestaña o controles. Agrupa las solicitudes por fotograma y evita redibujar contenedores ocultos o sin cambios de tamaño. No requiere dependencias nuevas.
+
+Reinicia `.venv/bin/python src/frontend/dashboard.py` y recarga la página para cargar CSS y JavaScript nuevos. La validación automática cubre los callbacks y la sintaxis JavaScript; la comprobación visual en varios tamaños y con distintas cantidades de datos sigue pendiente.
+
+
+**Corrección de gráficos al cambiar filtros (4 de diciembre).** La altura CSS de los gráficos prevalece sobre `height:100%` en línea, que podía colapsar el contenedor de Loading. El reajuste también se ejecuta tras redibujar los datos, para sincronizar el lienzo del mapa con su tarjeta. La disponibilidad comunica su altura mediante `--graph-height`. Reinicia Dash y recarga con Ctrl + Shift + R para actualizar ambos recursos. La regresión de tamaño puede comprobarse sin dependencias nuevas con `node tests/test_dashboard_resize.cjs`; complementa las pruebas Python del dashboard.
+
+
+## Colores y ausencia de datos en mapas
+
+Cada cambio de valores en los mapas de distrito, acumulación o estaciones cambia la identidad de la capa y su revisión de datos para renovar el dibujo; la cámara se conserva por separado. El mapa por distrito ajusta la escala a cada selección: si solo queda un distrito, su máximo puede seguir teniendo el mismo color aunque cambie el recuento. La acumulación conserva una escala fija dentro del día para mostrar el avance.
+
+En calidad, una selección sin estaciones o sin publicaciones de la magnitud muestra una figura vacía con «Sin datos meteorológicos para esta selección». Con publicaciones en alguna estación, las demás estaciones seleccionadas sin registros siguen en gris. El ranking queda vacío si no hay datos. La tabla incluye el distrito de cada estación.
+
+«Incidencias» significa casillas meteorológicas no válidas, no accidentes: ausencia, valor no finito, texto no numérico, valor fuera de límites o bandera distinta de V. Se cuenta cada casilla una sola vez, en ese orden. Porcentaje = 100 × casillas no válidas / casillas publicadas. El desplegable explicativo de Calidad detalla las categorías, límites y un ejemplo. No se diagnostican averías ni se añaden meses ausentes al denominador.
+
+En la configuración actual Juan Carlos I pertenece a Barajas (código 59). Las estaciones de Arganzuela (114 y 115) quedan fuera de las 21 estaciones iniciales acordadas para el dashboard; por ello ese distrito no tiene estaciones en esta vista. No implica ausencia de meteorología en todas las fuentes del proyecto.
+
+
+**Mapas con vista fija.** Mapa por distrito, Acumulación diaria y Mapa de estaciones muestran Madrid completo y adaptan el encuadre al contenedor. No permiten zoom ni desplazamiento manual y no muestran barra de herramientas. Mantienen los tooltips, filtros y controles de reproducción. Reinicia Dash y recarga con Ctrl + Shift + R para aplicar los recursos actualizados.
+
+
+**Mapa blanco sin selección.** Madrid conserva una base blanca con contornos. Solo los distritos seleccionados con accidentes en los datos filtrados reciben intensidad de color; cero accidentes permanece blanco. Sin selección o sin recuentos positivos, la escala se oculta. El lienzo se sustituye al cambiar los recuentos para retirar rellenos de filtros anteriores. La misma regla se aplica al avance y reinicio de acumulación diaria.
+
+
+**Actualización del relleno en reproducción.** Cada paso publica el color explícito de cada distrito, calculado con su acumulado y el máximo fijo del día. La traza conserva los tooltips y la escala; las capas geográficas muestran el relleno actual. Reiniciar devuelve todos los distritos a blanco. Es necesario reiniciar el proceso Python que sirve el dashboard y después recargar la página; actualizar solo el navegador no carga los cambios del servidor.
+
+
+**Actualización del mapa de estaciones.** El mapa renueva su contenedor al cambiar los datos para retirar puntos o tooltips de una selección anterior. Cada tooltip indica la magnitud representada. Para comparar con Disponibilidad, elige la misma magnitud en sus dos selectores independientes y mantén el mismo periodo y distritos. El Pardo tiene un 99,33 % válido de temperatura sobre el periodo completo local. Este cambio requiere reiniciar Dash y recargar la página; no requiere regenerar agregados.
+
+
+**Tamaño estable al actualizar mapas.** Los mapas conservan la altura de su contenedor y el encuadre inicial al filtrar o reproducir; la recreación del lienzo ya no recalcula su zoom. La adaptación queda reservada a cambios reales de tamaño de ventana. Reinicia Dash y recarga con Ctrl + Shift + R para aplicar los recursos actualizados.
+
+
+**Altura y área de dibujo constantes.** El propio gráfico tiene altura explícita, igual a la del contenedor permanente. Los mapas reservan un margen constante para la escala de color, evitando que su aparición reduzca el área geográfica. Estos ajustes sustituyen la altura porcentual de la corrección anterior. No afectan a los recuentos ni al relleno de distritos.
+
+
+**Mapas distritales del mismo tamaño.** Mapa por distrito y Acumulación diaria comparten un área ampliada y el mismo encuadre para un tamaño de ventana dado. La reproducción conserva su lienzo y actualiza las capas de color sin recrearlo en cada hora. El encuadre se restaura también tras actualizaciones de datos que no modifican el tamaño del contenedor. Reinicia Dash y recarga con Ctrl + Shift + R para aplicar ambos cambios.
+
+
+**Corrección de reproducción:** Acumulación diaria vuelve a renovar el lienzo cuando cambian sus acumulados, retirando la excepción de clave fija. La altura ampliada y la cámara compartida se mantienen; el mapa por distrito no cambia. Reinicia Dash y recarga para aplicar el ajuste del servidor.
+
+
+## Dashboard local — Predicción interactiva
+
+Reinicia `.venv/bin/python src/frontend/dashboard.py` y abre **Predicción**. Elige distrito, fecha y hora locales e introduce temperatura, precipitación, humedad relativa y viento. Pulsa **Calcular probabilidades**. Los filtros generales se ocultan porque esta pestaña tiene sus propios controles. Las vistas y mapas existentes se conservan.
+
+Se muestran la probabilidad de al menos un accidente de la regresión logística de calendario (03.1), la de calendario y meteorología (04.1) y la diferencia en puntos porcentuales. Cada resultado identifica la fecha, hora y variables realmente consultadas; si cambias entradas, vuelve a pulsar el botón. El resultado corresponde a un escenario introducido por el usuario, no a una descarga meteorológica ni a una predicción anticipada. Las mediciones meteorológicas representan la misma hora, por lo que la comparación es retrospectiva y no causal.
+
+Se reutilizan `data/processed/train/ayuntamiento/03.1-ayuntamiento_lr_calendario/modelo` y `04.1-modelo_meteorologico/modelo`, entrenados en 2019–2024 y evaluados en 2025. No se modifica ningún modelo ni se emplean datos de 2026 para ajustar transformaciones. No se trata de la referencia de frecuencias históricas ni de los modelos de recuento: esta primera versión compara las dos regresiones logísticas equivalentes.
+
+Una magnitud vacía conserva ausencia y el pipeline meteorológico la imputa con la media aprendida en entrenamiento; precipitación cero conserva el cero observado. Se reutilizan los límites del modelo y se rechazan entradas no finitas o fuera de esos límites. Calendario Europe/Madrid, lunes=1: la vista rechaza las horas inexistentes de primavera y las repetidas de otoño en lugar de elegir una ocurrencia silenciosamente.
+
+Spark y los modelos se cargan una sola vez, al realizar la primera consulta, que puede tardar más. No se inicia Spark al abrir las otras pestañas ni se entrena en callbacks. Las consultas se serializan dentro de la instancia local. Si necesitas configurar Java, antes de arrancar Dash ejecuta:
+
+```bash
+export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+export SPARK_LOCAL_IP=127.0.0.1
+unset SPARK_HOME
+.venv/bin/python src/frontend/dashboard.py
+```
+
+Consulta reproducible sin navegador:
+
+```bash
+.venv/bin/python src/backend/dashboard_prediction.py --distrito 1 --fecha 2026-03-15 --hora 12 --temperatura 15 --precipitacion 0 --humedad_relativa 60 --velocidad_viento 2
+```
+
+Resultado comprobado con los modelos locales: calendario **11,8362 %**, meteorología **10,8598 %**, diferencia **−0,9764 puntos porcentuales**. Es una consulta de escenario, no una evaluación final de 2026.
+
+Validación acotada:
+
+```bash
+PYTHONPATH=src/backend:src/frontend:tests .venv/bin/python -m unittest test_dashboard_prediction test_dashboard
+```
+
+Doce pruebas aprobadas; consulta real de inferencia aprobada. La prueba HTTP del formulario usa un predictor simulado y se complementa con la consulta real anterior. No se ejecutó toda la batería ni se comprobó visualmente la nueva pestaña. Siguiente etapa: monitor conectado a las salidas de Structured Streaming y modo streaming de Acumulación diaria.
+
+
+## Relacionar predicción y acumulación diaria
+
+Después de **Calcular probabilidades**, la pestaña Predicción muestra «Predicción basada en datos de calendario» y «Probabilidad basada en datos meteorológicos». Si existe el agregado histórico de ese distrito y esa hora, aparece **¿Coincidió con lo que ocurrió?**, con los accidentes registrados, la decisión de cada modelo y su coincidencia con el registro.
+
+La decisión usa `probabilidad > umbral`, con los umbrales ya guardados en las métricas de 03.1 y 04.1. No se usa un 50 % arbitrario ni se ajusta el umbral al resultado. Se compara contra `accidentes de esa hora > 0`, nunca contra el acumulado diario. Una probabilidad expresa incertidumbre: el acierto/fallo corresponde a esa decisión binaria y un caso no resume la precisión global.
+
+El botón **Ver este día en Acumulación diaria** abre la vista existente en la fecha calculada e indica distrito y hora objetivo. Usa los controles de reproducción hasta esa hora para verla incluida en el acumulado. El botón enlaza el escenario que realmente se calculó, aunque después se editen los campos del formulario. Las dimensiones, colores y controles del mapa se conservan.
+
+Si la consulta no tiene filas históricas disponibles, no se interpreta como cero accidentes: la comparación queda sin evaluar y el enlace se desactiva. Un cero publicado sí permite evaluar. Las comprobaciones de 2019–2024 se identifican como periodo de entrenamiento; 2025, validación; 2026, evaluación final puntual. La comparación meteorológica sigue usando el escenario introducido por el usuario, que puede diferir del clima real, y no demuestra predicción anticipada.
+
+No hace falta regenerar datos ni entrenar. Reinicia Dash y recarga. Verificación acotada: seis pruebas de predicción aprobadas, incluidas hora objetivo frente a acumulado previo, cero frente a ausencia, umbral estricto y enlace al escenario calculado. Sin nueva sesión de Spark ni revisión visual en navegador.
+
+
+## Histórico de predicciones dentro de Acumulación diaria
+
+Bajo el mapa aparece **Predicciones publicadas de este día** únicamente si hay predicciones diarias calculadas para la fecha seleccionada. No hay un selector de ejecuciones, modelos en memoria ni resultados externos. Tampoco hay un segundo mapa ni un temporizador adicional.
+
+La tabla acumula los distritos y las horas ya reproducidas: distrito, hora con offset, probabilidad, decisión, accidentes de esa hora y coincidencia con lo registrado. Pausar o retroceder el deslizador conserva las filas anteriores, para revisar dónde falló. **Reiniciar** vuelve al inicio del contraste visible sin borrar las predicciones calculadas; al reproducir de nuevo reaparecen sus filas. Una observación ausente queda sin evaluar, no se convierte en cero ni en fallo.
+
+Las predicciones se conservan por fecha en el almacenamiento de la sesión del navegador. Consultar más distritos añade sus casillas; recalcular una misma clave distrito-hora la actualiza sin duplicarla. Cambiar a otra fecha recupera su histórico si ya se había calculado. No se crea un archivo permanente de predicciones ni se sobrescriben los resultados originales.
+
+La reproducción reutiliza las probabilidades guardadas y no vuelve a inferir ni a leer publicaciones de otros modelos. El mapa mantiene su fuente histórica, colores, dimensiones y controles. Los scripts y artefactos de Structured Streaming siguen disponibles en el repositorio, pero esta tabla muestra exclusivamente las predicciones generadas desde Predicción.
+
+## Predecir un día completo
+
+En **Predicción**, elige la fecha y selecciona uno o varios códigos en **Distritos del día completo**. Pulsa **Predecir día completo**. El selector superior de un solo distrito sigue siendo exclusivo de la consulta de una hora. No necesitas elegir una hora ni rellenar las cuatro magnitudes manuales para este botón. Se muestra una curva de probabilidades por hora, la tabla completa de decisiones y, donde exista registro, accidentes y coincidencias con lo observado.
+
+Por defecto solo se ejecuta la regresión de calendario: no lee meteorología de las horas futuras. La opción **Comparar también con meteorología histórica de cada hora** añade la regresión meteorológica usando las mediciones del panel horario guardado, no repitiendo el clima del formulario durante todo el día. Esa comparación es retrospectiva. Si no existen filas meteorológicas para el día, pide usar solo calendario; las magnitudes ausentes o inválidas dentro de un día disponible se imputan con las medias del pipeline entrenado y se identifican en la tabla. El cero observado se conserva.
+
+Europe/Madrid genera 23, 24 o 25 horas físicas. Las horas repetidas llevan su offset UTC. El resultado representa probabilidades horarias: no se suman ni se multiplican para inventar una probabilidad conjunta del día. Los umbrales permanecen fijados en los artefactos de entrenamiento. Sin observación histórica, la hora queda sin evaluar, no se interpreta como cero. Los resultados se identifican como entrenamiento 2019–2024, validación 2025 o evaluación final puntual 2026.
+
+Pulsa **Ver este día en Acumulación diaria**. La tabla bajo el mapa acumula las predicciones de los distritos elegidos hasta la hora más avanzada reproducida, sin borrar las anteriores al retroceder. Se eliminó el selector de ejecuciones y solo aparece el bloque si hay predicciones para ese día. Cambiar de hora no vuelve a inferir ni lanza Spark; utiliza el resultado ya calculado. El mapa mantiene sus datos históricos y su aspecto. Si cambias a otra fecha, muestra únicamente el histórico que corresponda a esa fecha, si existe.
+
+La consulta **Calcular probabilidades de una hora** sigue funcionando con sus entradas manuales y validación de horas ambiguas. Ambas modalidades comparten los mismos modelos y sesión. El día se procesa en un lote por modelo, sin 24 arranques independientes ni entrenamiento nuevo.
+
+Consulta reproducible desde la raíz, con el entorno Java/Spark ya configurado:
+
+```bash
+.venv/bin/python src/backend/dashboard_day_prediction.py --distrito 1 2 --fecha 2026-03-15
+```
+
+Añade `--meteorologia-historica` para la comparación retrospectiva. La consulta real de calendario produjo 24 probabilidades en Centro para esa fecha; a las 12:00 devuelve 0,1183624352, coincidente con la consulta individual comprobada. No se repitió una ejecución real con meteorología histórica ni una revisión visual de la interfaz.
+
+Pruebas acotadas:
+
+```bash
+PYTHONPATH=src/backend:src/frontend:tests .venv/bin/python -m unittest test_dashboard_day_prediction test_dashboard_prediction test_dashboard
+```
+
+Veintiuna pruebas aprobadas, incluidas horas de cambio de horario, ausencia frente a cero, procesamiento en lote, botón diario independiente de los campos horarios y enlace a la misma hora del mapa. Reinicia Dash y recarga para ver el botón nuevo. No hace falta regenerar datos ni entrenar.
+
+
+**Actualización de varios distritos e histórico.** El lote usa claves distrito + instante absoluto, para no mezclar probabilidades ni observaciones de lugares que comparten hora. Los días ordinarios producen 24 filas por distrito; los cambios de hora, 23 o 25. El límite de consulta es de 21 × 25 casillas, sin recoger el panel completo. La meteorología retrospectiva conserva la misma clave y distingue ceros de ausencias.
+
+Verificación de esta actualización: 31 pruebas acotadas aprobadas, incluidas dos probabilidades distintas para dos distritos a la misma hora, selección vacía, fusión del histórico sin duplicados, retroceso sin pérdida de filas y cambio de fecha sin heredar la posición horaria anterior. Sin nueva inferencia real de Spark ni revisión visual. Reinicia Dash y recarga para ver los nuevos controles; el histórico comienza con las predicciones calculadas desde esta versión en la sesión.
+
+
+## Comprobación reproducible y CI del dashboard
+
+Comando único desde la raíz:
+
+```bash
+.venv/bin/python tests/run_dashboard_checks.py
+```
+
+Requiere las dependencias existentes de `requirements.txt` y Node.js. El ejecutor localiza `src/backend`, `src/frontend` y `tests` mediante su propia ruta, reúne ocho módulos de pruebas y ejecuta también `tests/test_dashboard_resize.cjs`. No abre navegador, no inicia una sesión Spark, no entrena y no necesita los artefactos de `data/processed`.
+
+La cobertura incluye filtros, denominadores, mapas, controles horarios, calidad, predicción de una hora y varios distritos, histórico de sesión y publicaciones sintéticas. La nueva integración HTTP recorre el botón diario para dos distritos, el almacenamiento de 48 casillas, el enlace al mapa, las seis primeras filas históricas y su conservación al retroceder. Verifica además que el mapa mantenga el acumulado correcto. Su predictor es simulado: comprueba la conexión entre componentes, no sustituye la consulta real de modelos ni una revisión visual de Plotly.
+
+**Resultado local:** 49 pruebas Python y la regresión JavaScript aprobadas. El mismo comando se ejecutó en una copia temporal que solo contenía código, pruebas, configuración y los dos archivos públicos necesarios: catálogo municipal de estaciones y cartografía distrital. No se copiaron paneles, métricas, modelos ni ejecuciones de streaming. También pasó en esa copia.
+
+El workflow `.github/workflows/dashboard_checks.yml` está preparado para push, pull request y ejecución manual. Instala Python 3.10, Node.js 24 y las dependencias del proyecto; después usa exactamente el comando anterior. Las acciones de preparación siguen sus [documentaciones oficiales de Python](https://github.com/actions/setup-python) y [Node.js](https://github.com/actions/setup-node). Solo solicita lectura del repositorio y no descarga datos de accidentes ni usa credenciales de AEMET.
+
+**Estado real de CI:** configurado en los archivos locales, todavía sin ejecución remota comprobada. Para que GitHub Actions lo ejecute, deben versionarse y subirse juntos el workflow, los módulos de dashboard de `src/backend` y `src/frontend`, las pruebas y `config/dashboard_stations.json`. La reorganización local de `src` ya existente también debe quedar incluida en ese envío. Este trabajo no ha creado commits ni realizado pushes. No hace falta reiniciar Dash por esta etapa, porque no se cambia su interfaz.
+
+
+## Limpieza de restos del monitor retirado
+
+Tras la autorización del equipo se eliminó `src/backend/dashboard_streaming.py`, que solo controlaba el antiguo monitor, junto con sus seis pruebas obsoletas. El histórico activo está ahora en `src/frontend/dashboard_history_views.py` y su prueba en `tests/test_dashboard_history.py`; sus imports y el ejecutor de CI están actualizados.
+
+Se conservaron las pruebas de modelos y del Structured Streaming real (`test_replay`, `test_streaming_flow` y `test_poisson_streaming`), el productor 05, los paneles, todos los modelos y la demostración principal `data/processed/streaming/presentacion_poisson/`. Se retiraron la copia idéntica `presentacion_poisson_nueva/` y las dos ejecuciones repetidas de la carpeta `streaming/dashboard/`, además de cachés, el log LaTeX, el exportador `context.py` sin referencias y los marcadores vacíos aprobados. Los informes, imágenes y fuentes LaTeX se conservan; el log puede regenerarse al compilar.
+
+El inventario y resultado están en `reports/limpieza/inventario_limpieza.json`. El comando sigue siendo `.venv/bin/python tests/run_dashboard_checks.py`: 49 pruebas Python y la regresión JavaScript aprobadas. Para evitar regenerar cachés durante una comprobación de limpieza puede ejecutarse `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python tests/run_dashboard_checks.py`. Las cachés de Python pueden reaparecer de forma normal al arrancar la aplicación.
