@@ -769,3 +769,23 @@ Desde la raíz, ejecuta las seis consultas contra `data/processed/madrid.duckdb`
 ```
 
 El script imprime las columnas y resultados por identificador (`SQL-01` a `SQL-06`). Vuelve a ejecutar el mismo comando para repetir las comprobaciones de coherencia entre consultas. Las preguntas, las sentencias y la interpretación de las salidas están en el [catálogo SQL](../knowledge/sql_examples.md).
+
+## Índice documental local de Madrid
+
+Desde la raíz, instala las dependencias en el entorno virtual y construye el índice en CPU:
+
+```bash
+.venv/bin/python -m pip install -r requirements.txt
+OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 .venv/bin/python -m src.build_rag_index
+```
+
+La primera construcción necesita acceso a Hugging Face para descargar la revisión fijada de `intfloat/multilingual-e5-base`. Las siguientes usan la caché en `data/processed/rag/model_cache/`. El índice FAISS `index.faiss` y `metadata.json` quedan en `data/processed/rag/`, que Git ignora. Las fuentes permanecen en `knowledge/`. El índice guarda solo embeddings de documentación y la recuperación usa el modelo local y los metadatos.
+
+```bash
+OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 .venv/bin/python -m src.search_rag --pregunta '¿Cuántos accidentes hubo en Madrid durante 2025?'
+OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 .venv/bin/python -m src.search_rag --evaluar
+```
+
+La consulta muestra cinco coincidencias con su puntuación, encabezado y documento. La evaluación muestra la posición y similitud del ejemplo esperado para las seis preguntas y sus doce variaciones, además de las coincidencias para tres preguntas fuera de alcance. Las puntuaciones ordenan similitud textual y por sí solas no determinan si hay datos para responder. El Recall@5 mide un conjunto conocido porque las preguntas y variantes forman parte del catálogo indexado.
+
+Repite el comando de construcción al cambiar algún documento de entrada. La búsqueda comprueba la huella de las fuentes y avisa si debe reconstruirse. En `SQL-06` se conserva el texto completo en los metadatos y se omite la tabla numérica del pasaje codificado para respetar el límite de tokens.
