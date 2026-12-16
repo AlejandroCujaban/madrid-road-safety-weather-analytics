@@ -7,6 +7,7 @@ import plotly.graph_objects as go
 from dash import dcc, html
 from dashboard_day_prediction import predict_whole_day, ROOT
 from dashboard_weather_views import data_table
+from dashboard_district_selector import district_picker
 
 DISTRICTS = json.loads((ROOT / 'config/districts.json').read_text())['distritos']
 
@@ -24,9 +25,8 @@ def day_prediction_controls():
         html.P('Usa la fecha elegida arriba y selecciona aquí uno o varios distritos. El campo Hora y las cuatro magnitudes '
                'manuales se usan solo en la consulta de una hora.'),
         html.Label('Distritos del día completo', htmlFor='predict-day-districts'),
-        dcc.Dropdown(id='predict-day-districts', multi=True, value=[1],
-            options=[{'label': name, 'value': int(code)} for code, name in DISTRICTS.items()],
-            placeholder='Selecciona uno o varios distritos'),
+        district_picker('predict-day-districts',
+                        [{'label': name, 'value': int(code)} for code, name in DISTRICTS.items()], [1]),
         dcc.Checklist(id='predict-day-weather', options=[{'label':
             'Comparar también con meteorología histórica de cada hora (retrospectivo)', 'value': 'historica'}], value=[]),
         html.Button('Predecir día completo', id='predict-day-run', n_clicks=0)])

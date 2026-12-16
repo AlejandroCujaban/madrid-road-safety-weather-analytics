@@ -42,6 +42,10 @@ def query_counts(source, start, end, districts, weekdays, hours, daily=False):
     columns = ['instante', 'distrito', 'accidentes'] if daily else ['distrito', 'accidentes']
     if not start or not end or start > end or not districts or not weekdays or not hours:
         return pd.DataFrame(columns=columns)
+    if source is None:
+        from dashboard_database import district_counts
+
+        return district_counts(start, end, districts, weekdays, hours, daily)
     placeholders = lambda values: ','.join('?' for _ in values)
     filters = ('fecha BETWEEN ? AND ? AND distrito IN (' + placeholders(districts)
                + ') AND dia IN (' + placeholders(weekdays) + ') AND hora IN ('

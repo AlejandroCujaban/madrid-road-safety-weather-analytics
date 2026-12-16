@@ -812,3 +812,42 @@ OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 .venv/bin/python -m src.text_to_sql --evalua
 ```
 
 La evaluación compara los campos identificados por su cálculo, las familias de tipos, el orden de filas y los valores. El informe separa los 27 casos originales de tres preguntas con otros periodos. Cada respuesta registra `llamadas_ollama` y, si hubo un reintento, `primer_intento` con el diagnóstico. El comando devuelve un código distinto de cero cuando algún caso falla.
+
+## Asistente IA en Dash
+
+Desde la raíz, con los agregados del dashboard ya preparados, comprueba los modelos locales y abre la aplicación existente:
+
+```bash
+ollama list
+OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 .venv/bin/python src/frontend/dashboard.py --puerto 8057
+```
+
+Abre `http://127.0.0.1:8057/`. Sin `--puerto`, Dash usa 8050. Si Ollama está detenido, inicia `ollama serve` en otra terminal. `ollama list` debe mostrar `qwen2.5-coder:3b`. La consulta usa el índice FAISS local y la base existente `data/processed/madrid.duckdb` en solo lectura.
+
+Abre **Asistente IA**, escribe una pregunta o elige uno de los seis ejemplos y pulsa **Consultar**. La selección solo rellena el campo. El resultado muestra un valor o una tabla de DuckDB. **Detalles técnicos** incluye el SQL, el estado, los documentos recuperados y, cuando corresponda, el tiempo y el reintento.
+
+Los ejemplos cubren totales de accidentes, máximo por distrito y por hora, evolución anual, cobertura de precipitación y comparación por categoría de precipitación. Barrio, calle, multas y víctimas quedan fuera de alcance. Las preguntas del asistente tienen sus propios periodos y distritos. Los filtros de las otras vistas se ocultan en esta pestaña.
+
+La primera pregunta soportada carga el modelo de embeddings desde la caché local. El asistente revisa el índice al consultar y reutiliza el modelo en el mismo proceso. La petición es síncrona y el botón se deshabilita mientras está en curso. El tiempo mostrado en detalles corresponde a `responder()`, después de preparar los recursos locales. El asistente mantiene los límites y la validación del prototipo y puede rechazar consultas que no satisfagan el contrato.
+
+Se comprobó el flujo en Chrome con Ollama y DuckDB locales. Para repetir la batería sintética de Dash y la regresión JavaScript:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python tests/run_dashboard_checks.py
+```
+
+## Fuente común de Dash y del asistente
+
+El arranque normal de Dash consulta `data/processed/madrid.duckdb` en modo de solo lectura. Resumen, mapas, acumulación, lluvia y observaciones de contraste usan `panel_distrito_hora`. Los indicadores se vuelven a consultar al cambiar los filtros y no requieren regenerar SQLite ni los CSV de resumen. Recarga la página si la actualización añade fechas o distritos al selector. El argumento `--resumen` se conserva para comprobaciones con CSV.
+
+La calidad de estaciones usa `calidad_estaciones` y el catálogo usa `estaciones`. Para actualizar la calidad cuando cambian las publicaciones, genera el agregado con el preparador meteorológico y publícalo de forma separada en DuckDB:
+
+```bash
+.venv/bin/python src/backend/dashboard_weather.py
+.venv/bin/python src/build_database.py --actualizar-calidad
+.venv/bin/python src/frontend/dashboard.py
+```
+
+Si cambian los CSV o Parquet procesados que alimentan las tres tablas analíticas, vuelve a construir la base con `.venv/bin/python src/build_database.py --overwrite`. DuckDB es una copia materializada de esas fuentes. Detén los procesos lectores antes de actualizar la base y abre Dash nuevamente si la tabla de calidad se añadió por primera vez.
+
+Resumen cuenta accidentes asignados a un distrito y una hora. Una pregunta del asistente sobre el total municipal puede incluir accidentes sin distrito porque usa la tabla `accidentes`. Los modelos Spark y la cartografía local siguen siendo artefactos independientes.

@@ -9,19 +9,22 @@ import sys
 # POR QUÉ: Terminal y PyCharm deben arrancar sin configurar PYTHONPATH ni el cwd.
 # ==============================================================================
 if __name__ == "__main__":
-    backend_path = str(Path(__file__).resolve().parents[1] / "backend")
-    if backend_path not in sys.path:
-        sys.path.insert(0, backend_path)
+    project = Path(__file__).resolve().parents[2]
+    for path in (project, project / "src/backend"):
+        if str(path) not in sys.path:
+            sys.path.insert(0, str(path))
 
 import pandas as pd
 import plotly.graph_objects as go
 from dash import Dash, Input, Output, dcc, html
 
-from dashboard_data import SUMMARY, METRICS, select_daily, time_series
+from dashboard_district_selector import district_picker, register_district_selection
+from dashboard_data import METRICS, select_daily, time_series
 from dashboard_maps import concentration_layout, replay_layout, register_maps
 from dashboard_weather_views import weather_layout, rain_layout, register_weather
 from dashboard_prediction_views import prediction_layout, register_prediction
 from dashboard_history_views import history_layout, register_history
+from dashboard_assistant_views import assistant_layout, register_assistant
 
 # Paleta acordada: azul para la serie y naranja para distinguir los puntos.
 CHART_COLORS = ["#1E67C2", "#202E92", "#23157B", "#2F0360", "#37003A"]
@@ -40,9 +43,8 @@ def filter_controls(daily):
             id="dates", min_date_allowed=daily.fecha.min(),
             max_date_allowed=daily.fecha.max(), start_date=daily.fecha.min(),
             end_date=daily.fecha.max(), display_format="DD/MM/YYYY")]),
-        html.Div([html.Label("Distritos", htmlFor="districts"), dcc.Dropdown(
-            id="districts", options=districts, value=districts, multi=True,
-            placeholder="Selecciona uno o varios distritos")]),
+        html.Div([html.Label("Distritos", htmlFor="districts"), district_picker(
+            "districts", [{"label": name, "value": name} for name in districts], districts)]),
         html.Div([html.Label("Agrupación", htmlFor="frequency"), dcc.Dropdown(
             id="frequency", options=[{"label": x.capitalize(), "value": x}
                                       for x in ["semanal", "mensual", "anual"]],
@@ -55,7 +57,7 @@ def filter_controls(daily):
 # QUÉ: Separar recuentos registrados, franjas y cobertura meteorológica.
 # POR QUÉ: Una proporción histórica no equivale a una predicción del modelo.
 # ==============================================================================
-def page_layout(daily):
+def page_layout(daily, database_quality=None):
     return html.Main([
         page_header(),
         dcc.Tabs(id='dashboard-tabs', value='overview', persistence=True, persistence_type='session',
@@ -63,15 +65,17 @@ def page_layout(daily):
                 dcc.Tab(label=label, value=value, className='nav-tab', selected_className='nav-tab-selected')
                 for label, value in [('Resumen', 'overview'), ('Mapa por distrito', 'geography'),
                     ('Acumulación diaria', 'replay'), ('Calidad meteorológica', 'quality'),
-                    ('Accidentes y lluvia', 'rain'), ('Predicción', 'prediction')]]),
+                    ('Accidentes y lluvia', 'rain'), ('Predicción', 'prediction'),
+                    ('Asistente IA', 'assistant')]]),
         html.Details([html.Summary('Filtros de la vista'), filter_controls(daily)],
                      id='view-filters', className='global-filters', open=True),
         html.Div([overview_layout(), page_notes(daily, 'overview')], id='panel-overview', role='tabpanel'),
         html.Div([concentration_layout(), page_notes(daily, 'geography')], id='panel-geography', role='tabpanel', hidden=True),
         html.Div([replay_layout(daily), history_layout(), page_notes(daily, 'replay')], id='panel-replay', role='tabpanel', hidden=True),
-        html.Div(weather_layout(), id='panel-quality', role='tabpanel', hidden=True),
-        html.Div([rain_layout(), page_notes(daily, 'rain')], id='panel-rain', role='tabpanel', hidden=True),
+        html.Div(weather_layout(database_quality), id='panel-quality', role='tabpanel', hidden=True),
+        html.Div([rain_layout(database_quality is not None), page_notes(daily, 'rain')], id='panel-rain', role='tabpanel', hidden=True),
         html.Div(prediction_layout(), id='panel-prediction', role='tabpanel', hidden=True),
+        html.Div(assistant_layout(), id='panel-assistant', role='tabpanel', hidden=True),
     ], id='page', className='page theme-dark')
 
 
@@ -101,7 +105,7 @@ def page_notes(daily, tab):
         'rain': 'Fuente: agregado diario de franjas distrito-hora del panel municipal, clasificadas por precipitación observada.',
     }
     criteria = {
-        'overview': 'Una franja sin accidente registrado cuenta como cero. Cobertura: alguna variable con medición; ausencia no significa cero lluvia. Los extremos de la serie pueden ser parciales.',
+        'overview': 'El recuento incluye accidentes asignados a un distrito y una hora. Un total municipal del asistente puede incluir registros sin distrito. Una franja sin accidente registrado cuenta como cero. Cobertura: alguna variable con medición; ausencia no significa cero lluvia. Los extremos de la serie pueden ser parciales.',
         'geography': 'Recuentos registrados, sin ajustar por población ni tráfico. Se aplican periodo, distritos, días de la semana y horas locales. La escala se recalcula por selección.',
         'replay': 'Día completo y 21 distritos con controles propios de fecha y hora. La hora mostrada está incluida en el acumulado; escala fija diaria. Mapa histórico; el contraste complementario usa salidas publicadas de Structured Streaming cuando existen para ese día.',
         'rain': 'Porcentaje = franjas con accidentes / franjas del grupo. Cero observado, ausencia e inválidos son grupos distintos. Asociación retrospectiva de la misma hora, sin interpretación causal ni predicción anticipada.',
@@ -119,7 +123,7 @@ def page_notes(daily, tab):
 # POR QUÉ: Un control visible debe modificar los resultados que se están viendo.
 # ==============================================================================
 def filter_visibility(tab):
-    return tab in ('replay', 'prediction', 'streaming'), tab != 'overview'
+    return tab in ('replay', 'prediction', 'streaming', 'assistant'), tab != 'overview'
 
 
 # ==============================================================================
@@ -138,11 +142,12 @@ def register_navigation(app):
             }
             window.setTimeout(function() {window.dispatchEvent(new Event('resize'));}, 150);
             return [tab !== 'overview', tab !== 'geography', tab !== 'replay',
-                    tab !== 'quality', tab !== 'rain', tab !== 'prediction'];
+                    tab !== 'quality', tab !== 'rain', tab !== 'prediction', tab !== 'assistant'];
         }
         """, Output('panel-overview', 'hidden'), Output('panel-geography', 'hidden'),
         Output('panel-replay', 'hidden'), Output('panel-quality', 'hidden'),
         Output('panel-rain', 'hidden'), Output('panel-prediction', 'hidden'),
+        Output('panel-assistant', 'hidden'),
         Input('dashboard-tabs', 'value'))
 
 
@@ -205,37 +210,49 @@ def style_figure(figure, theme):
 
 # ==============================================================================
 # PASO 4: Cargar una sola vez y registrar el callback
-# QUÉ: Servir Dash localmente sobre un resumen previamente preparado.
-# POR QUÉ: Ninguna interacción carga el panel completo ni inicia Spark.
+# QUÉ: Obtener los resúmenes vigentes de DuckDB al consultar la vista.
+# POR QUÉ: El asistente y los indicadores comparten el mismo panel.
 # ==============================================================================
-def create_app(source=SUMMARY):
-    if not Path(source).exists():
-        raise FileNotFoundError("Ejecuta primero: python src/backend/dashboard_data.py")
-    daily = pd.read_csv(source, dtype={"fecha": str})
+def create_app(source=None):
+    if source is None:
+        from dashboard_database import daily_summary, quality_available
+
+        load_daily = daily_summary
+        has_quality = quality_available()
+    else:
+        daily_csv = pd.read_csv(source, dtype={"fecha": str})
+        load_daily = lambda: daily_csv
+        has_quality = None
+    daily = load_daily()
     if daily.empty:
         raise ValueError("El resumen diario está vacío.")
     print(f"Resumen cargado: {len(daily)} filas; {daily.distrito.nunique()} distritos")
     app = Dash(__name__, title="Madrid · Accidentes en perspectiva")
-    app.layout = page_layout(daily)
+    app.layout = page_layout(daily, has_quality)
     app.callback(Output("metrics", "children"), Output("evolution", "figure"),
         Output("selection", "children"), Input("dates", "start_date"),
         Input("dates", "end_date"), Input("districts", "value"),
         Input("frequency", "value"), Input("theme", "value"))(
             lambda start, end, districts, frequency, theme:
-                render_selection(daily, start, end, districts, frequency, theme))
+                render_selection(load_daily(), start, end, districts, frequency, theme))
     app.callback(Output("page", "className"), Input("theme", "value"))(
         lambda theme: "page theme-dark" if theme == "dark" else "page")
     register_navigation(app)
+    register_district_selection(app)
     register_maps(app)
-    register_weather(app)
+    if source is None:
+        register_weather(app, output=None, has_quality=has_quality)
+    else:
+        register_weather(app)
     register_prediction(app)
     register_history(app)
+    register_assistant(app)
     return app
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--resumen", type=Path, default=SUMMARY)
+    parser.add_argument("--resumen", type=Path, help="CSV de resumen alternativo para pruebas")
     parser.add_argument("--puerto", type=int, default=8050)
     args = parser.parse_args()
     create_app(args.resumen).run(host="127.0.0.1", port=args.puerto, debug=False)

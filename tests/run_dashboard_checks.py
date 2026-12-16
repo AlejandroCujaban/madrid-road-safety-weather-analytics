@@ -8,7 +8,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = ['test_dashboard', 'test_dashboard_maps', 'test_dashboard_weather',
            'test_dashboard_prediction', 'test_dashboard_day_prediction',
-           'test_dashboard_history', 'test_dashboard_prediction_flow', 'test_eda_datasets']
+           'test_dashboard_history', 'test_dashboard_prediction_flow', 'test_dashboard_assistant',
+           'test_eda_datasets']
 
 
 # ==============================================================================
@@ -17,7 +18,7 @@ MODULES = ['test_dashboard', 'test_dashboard_maps', 'test_dashboard_weather',
 # POR QUÉ: Evitar listas de pruebas distintas entre la comprobación local y CI.
 # ==============================================================================
 def main():
-    for folder in ['src/backend', 'src/frontend', 'tests']:
+    for folder in ['', 'src/backend', 'src/frontend', 'tests']:
         sys.path.insert(0, str(ROOT / folder))
     suite = unittest.defaultTestLoader.loadTestsFromNames(MODULES)
     result = unittest.TextTestRunner(verbosity=1).run(suite)

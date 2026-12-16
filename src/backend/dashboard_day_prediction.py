@@ -6,8 +6,6 @@ import sqlite3
 import pandas as pd
 from dashboard_prediction import (LIMITS, ROOT, PREDICTION_LOCK, prediction_resources,
                                   scenario_row, saved_thresholds)
-from dashboard_geography import MAP_DATA
-from project_paths import AYUNTAMIENTO
 
 
 # ==============================================================================
@@ -49,7 +47,12 @@ def row_key(row):
 # QUÉ: Consultar todas las horas del distrito con una única lectura del agregado.
 # POR QUÉ: Un día sin filas no implica cero accidentes ni debe alimentar las features.
 # ==============================================================================
-def observed_day(district, date, source=MAP_DATA):
+def observed_day(district, date, source=None):
+    if source is None:
+        from dashboard_database import observed_rows
+
+        frame = observed_rows([district], date)
+        return dict(zip(frame.instante, frame.accidentes.astype(int)))
     if not source.exists():
         return {}
     catalog = json.loads((ROOT / 'config/districts.json').read_text())['distritos']
@@ -68,17 +71,13 @@ def observed_day(district, date, source=MAP_DATA):
 # POR QUÉ: El modo anticipado de calendario no debe consultar mediciones futuras.
 # ==============================================================================
 def historical_weather(spark, district, rows):
-    from pyspark.sql import functions as F
-    panel = spark.read.parquet(str(AYUNTAMIENTO / '02-panel_distrito_hora'))
-    panel = panel.where(F.col('cod_distrito').isin(district_selection(district)))
-    panel = panel.withColumn('instante', F.unix_seconds('fecha_hora'))
-    selected = panel.where(F.col('instante').between(rows[0]['instante'], rows[-1]['instante']))
-    selected = selected.select('cod_distrito', 'instante', *LIMITS)
-    selected.show(5, truncate=False)
-    values = selected.limit(len(rows) + 1).collect()  # Acotada: hasta 21 distritos y 25 horas.
+    from dashboard_database import weather_rows
+
+    frame = weather_rows(district_selection(district), rows[0]['instante'], rows[-1]['instante'])
+    values = frame.to_dict('records')
     if not values:
         raise ValueError('No hay meteorología histórica para ese día. Usa solo calendario.')
-    result = {(row.cod_distrito, row.instante): row.asDict() for row in values}
+    result = {(row['cod_distrito'], row['instante']): row for row in values}
     if len(result) != len(values) or len(values) > len(rows):
         raise ValueError('La meteorología contiene claves horarias duplicadas.')
     return result
@@ -147,9 +146,14 @@ def day_comparison(rows, predictions, observed, thresholds):
 # QUÉ: Mantener la clave distrito-instante en el contraste posterior.
 # POR QUÉ: No mezclar accidentes de distritos distintos que comparten hora.
 # ==============================================================================
-def observed_districts(districts, date, source=MAP_DATA):
+def observed_districts(districts, date, source=None):
     if len(districts) == 1:
         return observed_day(districts[0], date, source)
+    if source is None:
+        from dashboard_database import observed_rows
+
+        frame = observed_rows(districts, date)
+        return dict(zip(zip(frame.cod_distrito, frame.instante), frame.accidentes.astype(int)))
     if not source.exists():
         return {}
     catalog = json.loads((ROOT / 'config/districts.json').read_text())['distritos']

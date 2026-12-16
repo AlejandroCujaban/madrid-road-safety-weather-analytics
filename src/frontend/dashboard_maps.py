@@ -7,7 +7,7 @@ import plotly.graph_objects as go
 from plotly.colors import sample_colorscale
 from dash import Input, Output, State, ctx, dcc, html
 from aemet_geography import validate_districts
-from dashboard_geography import MAP_DATA, query_counts, replay_day, advance_replay
+from dashboard_geography import query_counts, replay_day, advance_replay
 
 MAP_CONFIG = {'displaylogo': False, 'displayModeBar': False,
               'scrollZoom': False, 'doubleClick': False}
@@ -191,7 +191,7 @@ def refreshed_map(figure, graph_id):
 # QUÉ: Leer cartografía una vez y consultar solo recuentos de la selección.
 # POR QUÉ: La reproducción es histórica; la conexión al streaming será otra etapa.
 # ==============================================================================
-def register_maps(app, source=MAP_DATA, geometry_path=GEOMETRY):
+def register_maps(app, source=None, geometry_path=GEOMETRY):
     geometry = load_geometry(geometry_path)
     @app.callback(Output('concentration-view', 'children'), Output('map-selection', 'children'),
         Input('dates', 'start_date'),

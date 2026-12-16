@@ -102,8 +102,9 @@ def prepare_rain(source=PANEL, output=OUTPUT):
 # QUÉ: Enlazar por código y seleccionar las 21 estaciones iniciales del dashboard.
 # POR QUÉ: La selección de la interfaz no debe recortar fuentes ni entrenamiento.
 # ==============================================================================
-def station_catalog():
-    stations = pd.read_csv(ROOT / 'data/estaciones/estaciones-metereologicas.csv', sep=';')
+def station_catalog(stations=None):
+    if stations is None:
+        stations = pd.read_csv(ROOT / 'data/estaciones/estaciones-metereologicas.csv', sep=';')
     config = json.loads((ROOT / 'config/districts.json').read_text())
     stations = stations.rename(columns={'CÓDIGO_CORTO': 'estacion', 'ESTACION': 'nombre',
                                        'LONGITUD': 'longitude', 'LATITUD': 'latitude'})

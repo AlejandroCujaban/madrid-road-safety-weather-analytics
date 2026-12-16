@@ -694,3 +694,11 @@ El 26 de noviembre de 2026 el equipo solicita subir data/aemet al repositorio. S
 **Corrección.** Una propuesta admite un segundo intento por columna inexistente, error de enlace de DuckDB o contrato incompleto. El segundo prompt incluye el SQL inicial y su diagnóstico. Las prohibiciones estructurales prevalecen aunque el SQL también contenga una columna inexistente. Ambos intentos pasan por el mismo validador y proceso aislado. La salida conserva el diagnóstico del primer intento.
 
 **Verificación.** La evaluación pasó de 23/27 a 25/27, con los seis casos principales correctos, tres rechazos fuera de alcance y ninguna regresión sobre los casos previamente correctos. Hubo tres reintentos y se recuperó uno. El otro caso recuperado era un alias semánticamente equivalente. Las tres preguntas de otros periodos coincidieron con DuckDB. Pasaron 14 pruebas locales. Las huellas de DuckDB y de los artefactos de FAISS se conservaron. Los resultados detallados quedaron en `data/processed/rag/text_to_sql_evaluacion_4c.jsonl`.
+
+### Fuente común DuckDB para Dash y el asistente
+
+**Decisión.** Las vistas de Dash consultan `madrid.duckdb` en solo lectura. El panel distrito-hora alimenta el resumen, los mapas, la lluvia y el contraste de predicción. Se conserva la distinción entre accidentes del panel y el total municipal de la tabla `accidentes`.
+
+**Calidad.** La tabla `calidad_estaciones` contiene el agregado de publicaciones por fecha, estación y variable. Se actualiza por separado y permanece fuera del SQL generado por el asistente. Los modelos Spark y la cartografía siguen siendo artefactos independientes.
+
+**Comprobación.** Coincidieron por clave y valor los agregados históricos de resumen, precipitación y calidad. Validamos reproducción y observaciones de días con 23, 24 y 25 horas, y una prueba sintética confirmó que las consultas nuevas observan cambios publicados sin reiniciar el proceso.

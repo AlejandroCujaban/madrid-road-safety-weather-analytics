@@ -28,18 +28,15 @@ Cada entrenamiento de las fases 03 y 04 actualiza la tabla con su dataset, muest
 
 ## Dashboard local
 
-Filtros de fechas y distritos, indicadores y evolución temporal con Plotly Dash:
+Filtros de fechas y distritos, indicadores y evolución temporal con Plotly Dash. El dashboard y el asistente consultan `data/processed/madrid.duckdb`:
 
 ```bash
-.venv/bin/python src/backend/dashboard_data.py
-.venv/bin/python src/backend/dashboard_geography.py
-.venv/bin/python src/backend/dashboard_weather.py
 .venv/bin/python src/frontend/dashboard.py
 ```
 
 Incluye mapas por distrito y reproducción histórica de acumulación diaria (etapa 2).
 La etapa 3 añade calidad de estaciones y comparación descriptiva de accidentes y precipitación.
-Con las dependencias de `requirements.txt` instaladas, abre `http://127.0.0.1:8050`.
+Con las dependencias de `requirements.txt` instaladas, abre `http://127.0.0.1:8050`. La guía explica cómo construir DuckDB y actualizar la tabla de calidad de estaciones.
 Consulta los detalles y las validaciones en la [guía local](docs/user_guide.md#dashboard-local--etapa-1).
 
 ## Documentación del proyecto

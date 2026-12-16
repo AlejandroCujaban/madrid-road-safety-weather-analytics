@@ -97,10 +97,9 @@ def predict_scenario(district, date, hour, weather):
 # ==============================================================================
 def observed_hour(district, date, hour, source=None):
     import sqlite3
-    from dashboard_geography import MAP_DATA, query_counts
+    from dashboard_geography import query_counts
     catalog = json.loads((ROOT / 'config/districts.json').read_text())['distritos']
-    source = source or MAP_DATA
-    if not source.exists():
+    if source is not None and not source.exists():
         return None
     try:
         counts = query_counts(source, date, date, [catalog[str(district)]],

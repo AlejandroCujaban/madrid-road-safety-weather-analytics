@@ -48,9 +48,9 @@ class DashboardTests(unittest.TestCase):
         by_id = {node.id: node for node in components if getattr(node, 'id', None)}
         tabs = by_id['dashboard-tabs']
         self.assertEqual([tab.value for tab in tabs.children],
-                         ['overview', 'geography', 'replay', 'quality', 'rain', 'prediction'])
+                         ['overview', 'geography', 'replay', 'quality', 'rain', 'prediction', 'assistant'])
         self.assertFalse(getattr(by_id['panel-overview'], 'hidden', False))
-        for panel in ['geography', 'replay', 'quality', 'rain', 'prediction']:
+        for panel in ['geography', 'replay', 'quality', 'rain', 'prediction', 'assistant']:
             self.assertTrue(by_id[f'panel-{panel}'].hidden)
         for key in ['dates', 'districts', 'theme', 'frequency', 'evolution', 'concentration', 'daily-map']:
             self.assertIn(key, by_id)
@@ -79,7 +79,7 @@ class DashboardTests(unittest.TestCase):
             self.daily.to_csv(source, index=False)
             app = create_app(source)
             key = next(k for k in app.callback_map if 'view-filters.hidden' in k)
-            for tab in ['overview', 'geography', 'replay', 'quality', 'rain', 'prediction']:
+            for tab in ['overview', 'geography', 'replay', 'quality', 'rain', 'prediction', 'assistant']:
                 response = app.server.test_client().post('/_dash-update-component', json={
                     'output': key, 'outputs': [
                         {'id': 'view-filters', 'property': 'hidden'},
@@ -88,7 +88,7 @@ class DashboardTests(unittest.TestCase):
                     'state': [], 'changedPropIds': ['dashboard-tabs.value']})
                 self.assertEqual(response.status_code, 200)
                 result = response.get_json()['response']
-                self.assertEqual(result['view-filters']['hidden'], tab in ('replay', 'prediction', 'streaming'))
+                self.assertEqual(result['view-filters']['hidden'], tab in ('replay', 'prediction', 'assistant'))
                 self.assertEqual(result['frequency-control']['hidden'], tab != 'overview')
 
     def test_filters_and_series_conserve_totals(self):
@@ -99,6 +99,29 @@ class DashboardTests(unittest.TestCase):
             series = time_series(self.daily, frequency)
             self.assertEqual(series.accidentes.sum(), 3)
             self.assertEqual(series.franjas.sum(), 72)
+
+    def test_select_and_clear_all_districts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'daily.csv'
+            self.daily.to_csv(source, index=False)
+            app = create_app(source)
+            for dropdown in ('districts', 'predict-day-districts'):
+                with self.subTest(dropdown=dropdown), app.server.test_client() as client:
+                    options = next(component.options for component in layout_components(app.layout)
+                                   if getattr(component, 'id', None) == dropdown)
+                    buttons = [f'{dropdown}-select-all', f'{dropdown}-clear-all']
+                    all_districts = ['Centro', 'Retiro'] if dropdown == 'districts' else list(range(1, 22))
+                    for button, expected in zip(buttons, [all_districts, []]):
+                        response = client.post('/_dash-update-component', json={
+                            'output': f'{dropdown}.value',
+                            'outputs': {'id': dropdown, 'property': 'value'},
+                            'inputs': [{'id': item, 'property': 'n_clicks', 'value': int(item == button)}
+                                       for item in buttons],
+                            'state': [{'id': dropdown, 'property': 'options', 'value': options}],
+                            'changedPropIds': [f'{button}.n_clicks'],
+                        })
+                        self.assertEqual(response.status_code, 200)
+                        self.assertEqual(response.get_json()['response'][dropdown]['value'], expected)
 
     def test_empty_and_reversed_selection(self):
         for start, end, districts in [("2025-01-01", "2025-01-02", []),
@@ -147,6 +170,32 @@ class DashboardTests(unittest.TestCase):
             figure = response.get_json()["response"]["evolution"]["figure"]
             self.assertEqual(figure["data"][0]["y"][0], 3)
             self.assertEqual(figure["layout"]["paper_bgcolor"], "#171B30")
+
+    def test_duckdb_summary_sees_new_values_without_restarting(self):
+        from contextlib import closing
+        from unittest.mock import patch
+        import duckdb
+        from dashboard_database import daily_summary
+        from src.sql_safety import conectar
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'madrid.duckdb'
+            weather = ', '.join(f'NULL::DOUBLE AS {column}' for column in WEATHER)
+            with closing(duckdb.connect(str(path))) as writer:
+                writer.execute(f"""
+                    CREATE TABLE panel_distrito_hora AS
+                    SELECT TIMESTAMPTZ '2025-01-01 05:00:00+01' AS fecha_hora,
+                           'Centro' AS distrito, 1::BIGINT AS num_accidentes, 1 AS label, {weather}
+                """)
+            with patch('src.sql_safety.DATABASE', path):
+                initial = daily_summary().iloc[0]
+                self.assertEqual((initial.accidentes, initial.medicion), (1, 0))
+                with closing(duckdb.connect(str(path))) as writer:
+                    writer.execute("UPDATE panel_distrito_hora SET num_accidentes = 3")
+                with closing(conectar()) as reader:
+                    total = reader.sql("SELECT sum(num_accidentes) FROM panel_distrito_hora").fetchone()[0]
+                self.assertEqual(daily_summary().iloc[0].accidentes, total)
+                self.assertEqual(total, 3)
 
     def test_theme_preserves_data(self):
         figures = [render_selection(self.daily, "2025-01-01", "2025-01-02",

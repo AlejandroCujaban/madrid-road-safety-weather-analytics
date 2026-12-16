@@ -13,9 +13,12 @@ DISTRICTS = load_geometry()
 # QUÉ: Separar la calidad de la fuente meteorológica de la comparación del panel.
 # POR QUÉ: Un valor publicado por una estación no es una franja distrito-hora.
 # ==============================================================================
-def weather_layout():
-    if not all((OUTPUT / name).exists() for name in ['calidad_estaciones.csv', 'lluvia_diaria.csv']):
-        return html.Section(html.P('Ejecuta src/backend/dashboard_weather.py y reinicia el dashboard.'), className='chart')
+def weather_layout(available=None):
+    if available is None:
+        available = all((OUTPUT / name).exists() for name in ['calidad_estaciones.csv', 'lluvia_diaria.csv'])
+    if not available:
+        return html.Section(html.P('Importa la calidad de estaciones en DuckDB y reinicia el dashboard.'),
+                            className='chart')
     return html.Section([
         html.H2('Calidad de las estaciones meteorológicas'),
         incidence_definition(),
@@ -47,15 +50,15 @@ def weather_layout():
     ], className='chart map-section')
 
 
-def rain_layout():
-    if not (OUTPUT / 'lluvia_diaria.csv').exists():
+def rain_layout(database=False):
+    if not database and not (OUTPUT / 'lluvia_diaria.csv').exists():
         return html.Section(html.P('Ejecuta src/backend/dashboard_weather.py y reinicia el dashboard.'), className='chart')
     return html.Section([html.H2('Accidentes y precipitación'),
         html.P('Asociación descriptiva con mediciones de la misma hora, sin interpretación causal ni predicción anticipada.'),
         dcc.Graph(responsive=True, id='rain-comparison', config={'displaylogo': False}),
         html.Details([html.Summary('Ver recuentos por grupo'), html.Div(id='rain-table', className='table-scroll')]),
-        html.P('Porcentaje = franjas con accidentes / franjas del grupo. Ausencia no equivale a lluvia cero. '
-               'Negativos o valores superiores a 300 mm se presentan aparte; los no finitos no son una medición utilizable.')],
+        html.P('Porcentaje = franjas con accidentes / franjas del grupo. Ausencia no equivale a lluvia cero. ' +
+               ('Los negativos se presentan aparte.' if database else 'Los negativos y valores superiores a 300 mm se presentan aparte.'))],
         className='chart map-section')
 
 
@@ -221,10 +224,11 @@ def availability_view(grouped, stations, variable, selected, theme):
     return theme_figure(figure, theme, max(330, min(560, 110 + 22 * len(values)))), status
 
 
-def register_availability(app, quality, catalog):
+def register_availability(app, load_quality, load_catalog):
     @app.callback(Output('availability-stations', 'options'), Output('availability-stations', 'value'),
         Input('districts', 'value'), State('availability-stations', 'value'))
     def station_options(districts, current):
+        catalog = load_catalog()
         stations = catalog.loc[catalog.distrito.isin(districts or [])]
         codes = stations.estacion.tolist()
         options = [{'label': row.nombre, 'value': row.estacion} for row in stations.itertuples()]
@@ -237,7 +241,7 @@ def register_availability(app, quality, catalog):
         Input('dates', 'start_date'), Input('dates', 'end_date'), Input('districts', 'value'),
         Input('availability-variable', 'value'), Input('availability-stations', 'value'), Input('theme', 'value'))
     def availability(start, end, districts, variable, selected, theme):
-        grouped, stations = quality_data(quality, catalog, start, end, districts)
+        grouped, stations = quality_data(load_quality(start, end), load_catalog(), start, end, districts)
         figure, status = availability_view(grouped, stations, variable, selected, theme)
         count = len(stations.loc[stations.estacion.isin(selected or [])])
         # Una fila por estación evita solapar etiquetas al ampliar la selección.
@@ -266,21 +270,43 @@ def rain_view(summary, theme):
 # QUÉ: Reutilizar los filtros superiores y leer solo CSV preparados al arrancar.
 # POR QUÉ: Los callbacks no deben releer originales ni ejecutar Spark.
 # ==============================================================================
-def register_weather(app, output=OUTPUT):
+def register_weather(app, output=OUTPUT, has_quality=None):
+    if output is None:
+        from dashboard_database import rain_by_day, station_quality, stations
+
+        def load_rain(start, end, districts):
+            return rain_by_day(start, end, districts or [])
+
+        app.callback(Output('rain-comparison', 'figure'), Output('rain-table', 'children'),
+            Input('dates', 'start_date'), Input('dates', 'end_date'),
+            Input('districts', 'value'), Input('theme', 'value'))(
+            lambda start, end, districts, theme:
+                rain_view(rain_summary(load_rain(start, end, districts), start, end, districts), theme))
+        if has_quality:
+            register_station_quality(app, station_quality, lambda: station_catalog(stations()))
+        return
+
     paths = [output / 'calidad_estaciones.csv', output / 'lluvia_diaria.csv']
     if not all(path.exists() for path in paths):
         return
     quality, rain = [pd.read_csv(path, dtype={'fecha': str}) for path in paths]
-    catalog = station_catalog()
+    register_station_quality(app, lambda start, end: quality, station_catalog)
+    app.callback(Output('rain-comparison', 'figure'), Output('rain-table', 'children'),
+        Input('dates', 'start_date'), Input('dates', 'end_date'),
+        Input('districts', 'value'), Input('theme', 'value'))(
+        lambda start, end, districts, theme: rain_view(rain_summary(rain, start, end, districts), theme))
+
+
+def register_station_quality(app, load_quality, load_catalog):
     register_quality_navigation(app)
-    register_availability(app, quality, catalog)
-    register_incidence_timeline(app, quality, catalog)
+    register_availability(app, load_quality, load_catalog)
+    register_incidence_timeline(app, load_quality, load_catalog)
     @app.callback(Output('station-quality-view', 'children'),
         Output('quality-ranking', 'figure'), Output('quality-table', 'children'), Output('quality-status', 'children'),
         Input('dates', 'start_date'), Input('dates', 'end_date'), Input('districts', 'value'),
         Input('quality-variable', 'value'), Input('theme', 'value'))
     def quality_view(start, end, districts, variable, theme):
-        grouped, stations = quality_data(quality, catalog, start, end, districts)
+        grouped, stations = quality_data(load_quality(start, end), load_catalog(), start, end, districts)
         map_fig, ranking, values = quality_figures(grouped, stations, variable, theme)
         columns = [('nombre', 'Estación'), ('distrito', 'Distrito'), ('total', 'Casillas publicadas'), ('validas_pct', 'Válidas (%)')]
         for state, label in zip(STATES[1:], ['Ausentes', 'No finitas', 'No numéricas', 'Anómalas', 'Rechazadas']):
@@ -292,10 +318,6 @@ def register_weather(app, output=OUTPUT):
                      'Gris en el mapa: sin registros, calidad no evaluable.'))
         # Renovar solo el mapa: no reutilizar puntos ni tooltips de otra magnitud.
         return refreshed_map(map_fig, 'station-quality'), ranking, data_table(values, columns), status
-    app.callback(Output('rain-comparison', 'figure'), Output('rain-table', 'children'),
-        Input('dates', 'start_date'), Input('dates', 'end_date'),
-        Input('districts', 'value'), Input('theme', 'value'))(
-        lambda start, end, districts, theme: rain_view(rain_summary(rain, start, end, districts), theme))
 
 
 # ==============================================================================
@@ -346,12 +368,12 @@ def incidence_figure(series, theme):
 # QUÉ: Actualizar únicamente la figura temporal de calidad.
 # POR QUÉ: La consulta no necesita Spark ni releer las fuentes originales.
 # ==============================================================================
-def register_incidence_timeline(app, quality, catalog):
+def register_incidence_timeline(app, load_quality, load_catalog):
     @app.callback(Output('quality-timeline', 'figure'), Output('quality-timeline-status', 'children'),
         Input('dates', 'start_date'), Input('dates', 'end_date'), Input('districts', 'value'),
         Input('quality-variable', 'value'), Input('quality-frequency', 'value'), Input('theme', 'value'))
     def timeline(start, end, districts, variable, frequency, theme):
-        series = quality_timeline(quality, catalog, start, end, districts, variable, frequency)
+        series = quality_timeline(load_quality(start, end), load_catalog(), start, end, districts, variable, frequency)
         return incidence_figure(series, theme)
 
 
