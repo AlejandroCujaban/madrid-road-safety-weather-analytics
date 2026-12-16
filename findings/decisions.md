@@ -684,3 +684,13 @@ El 26 de noviembre de 2026 el equipo solicita subir data/aemet al repositorio. S
 **Preservación:** Mantener presentacion_poisson con su evaluación y checkpoints, todos los paneles/modelos/comparaciones, productor 05 y pruebas de Spark ML y Structured Streaming. Mantener informes, presentación, memoria y cambios locales preexistentes fuera de la lista aprobada. No realizar commits, resets ni pushes.
 
 **Validación:** 49 pruebas Python y comprobación JavaScript aprobadas en el workspace limpio. Sin referencias a los módulos retirados en código, tests, CI o guías actuales. Aproximadamente 14 MiB en disco identificados en el inventario de eliminación. Inventario marcado como aplicado y validado.
+
+### DEC-058 — Contrato de salida y corrección única de Text-to-SQL
+
+**Fecha.** 11 de diciembre de 2026.
+
+**Contrato.** Identificar los seis indicadores por el alcance de la pregunta y las expresiones de salida verificadas. Aceptar alias equivalentes cuando el cálculo identifica el campo y rechazar un alias conocido que declare otro indicador. Los periodos de las referencias se usan solo para evaluar. Los contratos de producción describen tabla y campos sin fijar años ni resultados.
+
+**Corrección.** Una propuesta admite un segundo intento por columna inexistente, error de enlace de DuckDB o contrato incompleto. El segundo prompt incluye el SQL inicial y su diagnóstico. Las prohibiciones estructurales prevalecen aunque el SQL también contenga una columna inexistente. Ambos intentos pasan por el mismo validador y proceso aislado. La salida conserva el diagnóstico del primer intento.
+
+**Verificación.** La evaluación pasó de 23/27 a 25/27, con los seis casos principales correctos, tres rechazos fuera de alcance y ninguna regresión sobre los casos previamente correctos. Hubo tres reintentos y se recuperó uno. El otro caso recuperado era un alias semánticamente equivalente. Las tres preguntas de otros periodos coincidieron con DuckDB. Pasaron 14 pruebas locales. Las huellas de DuckDB y de los artefactos de FAISS se conservaron. Los resultados detallados quedaron en `data/processed/rag/text_to_sql_evaluacion_4c.jsonl`.

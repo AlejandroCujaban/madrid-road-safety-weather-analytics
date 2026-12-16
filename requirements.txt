@@ -9,3 +9,4 @@ torch==2.8.0+cpu
 transformers==4.55.4
 sentence-transformers==5.1.2
 faiss-cpu==1.12.0
+sqlglot==28.5.0

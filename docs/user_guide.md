@@ -789,3 +789,26 @@ OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 .venv/bin/python -m src.search_rag --evaluar
 La consulta muestra cinco coincidencias con su puntuación, encabezado y documento. La evaluación muestra la posición y similitud del ejemplo esperado para las seis preguntas y sus doce variaciones, además de las coincidencias para tres preguntas fuera de alcance. Las puntuaciones ordenan similitud textual y por sí solas no determinan si hay datos para responder. El Recall@5 mide un conjunto conocido porque las preguntas y variantes forman parte del catálogo indexado.
 
 Repite el comando de construcción al cambiar algún documento de entrada. La búsqueda comprueba la huella de las fuentes y avisa si debe reconstruirse. En `SQL-06` se conserva el texto completo en los metadatos y se omite la tabla numérica del pasaje codificado para respetar el límite de tokens.
+
+## Prototipo local de Text-to-SQL
+
+Desde la raíz, comprueba que Ollama está escuchando y que el modelo figura en la lista. Instala SQLGlot si el entorno ya tiene las dependencias de RAG:
+
+```bash
+ollama list
+.venv/bin/python -m pip install sqlglot==28.5.0
+OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 .venv/bin/python -m src.text_to_sql --pregunta '¿Cuántos accidentes hubo en Madrid durante 2025?'
+```
+
+Si `ollama list` indica que no hay servidor, inicia `ollama serve` en otra terminal y vuelve a comprobarlo. Se usa `127.0.0.1:11434` y `qwen2.5-coder:3b`. La solicitud se hace sin streaming, con temperatura 0, contexto de 8192 tokens, tope de 550 tokens generados y timeout de socket de 120 segundos. El cliente HTTP pertenece a la biblioteca estándar de Python.
+
+El asistente utiliza FAISS y DuckDB locales. Admite las seis preguntas de referencia sobre totales, máximos por distrito y franja, evolución anual y cobertura y comparación por precipitación. Barrio, calle, multas y víctimas quedan fuera del esquema. El control de alcance cubre términos explícitos y el modelo puede también devolver `INSUFFICIENT_CONTEXT`. La salida JSON distingue el estado, los documentos recuperados y sus similitudes, el SQL de Ollama, el SQL validado, las columnas, los tipos y las filas de DuckDB.
+
+SQLGlot analiza una sentencia completa, incluidas todas las expresiones. El subconjunto acepta un `SELECT` sobre una tabla autorizada con agrupaciones y funciones conocidas. Las CTE, subconsultas, uniones y accesos externos quedan fuera del subconjunto. DuckDB ejecuta en un proceso Linux separado con solo lectura, acceso externo y extensiones automáticas deshabilitados, un hilo, 128 MB de memoria configurada, sin volcado temporal y con un máximo de 100 filas de salida. El proceso tiene topes de 2 GiB de espacio de direcciones, 4 segundos de CPU como límite blando y 8 segundos de reloj antes de que el proceso padre lo termine. Una consulta válida puede seguir siendo semánticamente incorrecta.
+
+```bash
+.venv/bin/python -m unittest discover -s tests -p 'test_text_to_sql.py' -v
+OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 .venv/bin/python -m src.text_to_sql --evaluar > data/processed/rag/text_to_sql_evaluacion_4c.jsonl
+```
+
+La evaluación compara los campos identificados por su cálculo, las familias de tipos, el orden de filas y los valores. El informe separa los 27 casos originales de tres preguntas con otros periodos. Cada respuesta registra `llamadas_ollama` y, si hubo un reintento, `primer_intento` con el diagnóstico. El comando devuelve un código distinto de cero cuando algún caso falla.
