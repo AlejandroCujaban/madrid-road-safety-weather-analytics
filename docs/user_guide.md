@@ -726,3 +726,46 @@ Tras la autorización del equipo se eliminó `src/backend/dashboard_streaming.py
 Se conservaron las pruebas de modelos y del Structured Streaming real (`test_replay`, `test_streaming_flow` y `test_poisson_streaming`), el productor 05, los paneles, todos los modelos y la demostración principal `data/processed/streaming/presentacion_poisson/`. Se retiraron la copia idéntica `presentacion_poisson_nueva/` y las dos ejecuciones repetidas de la carpeta `streaming/dashboard/`, además de cachés, el log LaTeX, el exportador `context.py` sin referencias y los marcadores vacíos aprobados. Los informes, imágenes y fuentes LaTeX se conservan; el log puede regenerarse al compilar.
 
 El inventario y resultado están en `reports/limpieza/inventario_limpieza.json`. El comando sigue siendo `.venv/bin/python tests/run_dashboard_checks.py`: 49 pruebas Python y la regresión JavaScript aprobadas. Para evitar regenerar cachés durante una comprobación de limpieza puede ejecutarse `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python tests/run_dashboard_checks.py`. Las cachés de Python pueden reaparecer de forma normal al arrancar la aplicación.
+
+## Construir y consultar DuckDB
+
+Desde la raíz, con el entorno virtual creado y las dos salidas municipales y el catálogo de estaciones disponibles, ejecutar:
+
+```bash
+.venv/bin/python -m pip install duckdb==1.5.6
+.venv/bin/python src/build_database.py
+```
+
+El constructor importa el CSV integrado, el panel Parquet y el catálogo municipal. Valida el contenido antes de publicar `data/processed/madrid.duckdb`. Para regenerarla, ejecutar `.venv/bin/python src/build_database.py --overwrite` y reabrir las conexiones lectoras para consultar la nueva versión. El directorio generado ya está excluido de Git. DuckDB funciona dentro de Python y no requiere servidor ni credenciales.
+
+Abrir las conexiones de consulta en solo lectura y fijar la zona de presentación de los instantes:
+
+```bash
+.venv/bin/python - <<'PY'
+import duckdb
+with duckdb.connect("data/processed/madrid.duckdb", read_only=True) as db:
+    db.execute("SET TimeZone='Europe/Madrid'")
+    print(db.sql("SHOW TABLES"))
+    print(db.sql("DESCRIBE panel_distrito_hora"))
+    print(db.sql("SELECT cod_distrito, count(*) FROM accidentes GROUP BY 1 ORDER BY 1"))
+    print(db.sql("SELECT year(fecha_accidente), count(*) FROM accidentes GROUP BY 1 ORDER BY 1"))
+    print(db.sql("""
+        SELECT count(*), count(DISTINCT cod_distrito), countif(label=1), countif(label=0),
+               countif(precipitacion>0), countif(precipitacion=0), countif(precipitacion IS NULL)
+        FROM panel_distrito_hora
+    """))
+PY
+```
+
+Consulta los [recuentos verificados en los datos locales](dataset.md#base-sql-municipal) para contrastar la salida.
+
+## Consultas SQL de referencia
+
+Desde la raíz, ejecuta las seis consultas contra `data/processed/madrid.duckdb` en modo de solo lectura y repite la prueba con un panel sintético:
+
+```bash
+.venv/bin/python src/sql_reference.py
+.venv/bin/python -m unittest discover -s tests -p 'test_sql_reference.py' -v
+```
+
+El script imprime las columnas y resultados por identificador (`SQL-01` a `SQL-06`). Vuelve a ejecutar el mismo comando para repetir las comprobaciones de coherencia entre consultas. Las preguntas, las sentencias y la interpretación de las salidas están en el [catálogo SQL](../knowledge/sql_examples.md).
